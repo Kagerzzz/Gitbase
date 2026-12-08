@@ -1838,26 +1838,198 @@ body {
   border-radius: 9px;
 }
 
-/* MOBILE BENTO */
+/* MOBILE BENTO — Balanced, Zero Wrapping, Clean 2-Row Toolbar */
 @media (max-width: 768px) {
   #app, #share-screen {
     padding: 8px;
     gap: 8px;
   }
+
+  /* Compact, balanced 1-row Bento topbar */
+  .topbar {
+    height: 50px;
+    padding: 0 10px;
+    gap: 6px;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .hamburger {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    flex-shrink: 0;
+    padding: 0;
+  }
+  .topbar-logo {
+    font-size: 17px;
+    margin-right: auto;
+    white-space: nowrap;
+  }
+  .save-indicator {
+    display: none !important;
+  }
+  .topbar-save-group {
+    margin: 0;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .btn-save-manual {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 12px;
+    border-radius: 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .btn-share-note,
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+  .btn-share-note span,
+  .icon-btn span {
+    display: none;
+  }
+
   .workspace {
-    height: calc(100vh - 54px - 24px);
+    height: calc(100vh - 50px - 24px);
     gap: 0;
   }
+
+  /* Floating Bento sidebar drawer */
   #sidebar {
-    border-radius: 0 18px 18px 0;
+    position: fixed;
+    top: 8px;
+    bottom: 8px;
+    left: 8px;
+    height: calc(100vh - 16px);
+    width: min(82vw, 300px);
+    border-radius: 18px;
+    transform: translateX(calc(-100% - 24px));
+    z-index: 200;
   }
+  #sidebar.open {
+    transform: translateX(0);
+  }
+
+  #editor-area {
+    border-radius: 16px;
+  }
+
+  /* Balanced 3-column single-line view switcher */
+  .view-switcher-bar {
+    padding: 8px 10px;
+  }
+  .switcher-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 3px;
+  }
+  .switch-tab {
+    padding: 7px 6px;
+    font-size: 11.5px;
+    white-space: nowrap;
+    min-width: 0;
+    gap: 4px;
+    justify-content: center;
+  }
+  .tab-title-inner {
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tab-sub {
+    display: none;
+  }
+  .tab-default-pin {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  /* Clean 2-row toolbar: Row 1 = full-width title, Row 2 = scrollable format icons */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 8px 12px;
+    gap: 6px;
+    overflow: visible;
+    height: auto;
+  }
+  #note-title-inp {
+    flex: 1 0 100%;
+    width: 100%;
+    font-size: 15.5px;
+    padding: 2px 2px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  #tb-sep-first {
+    display: none;
+  }
+  #editor-tools {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 3px !important;
+    padding: 1px 0;
+  }
+  #editor-tools::-webkit-scrollbar {
+    display: none;
+  }
+  #btn-history,
+  #btn-reload-note {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+  }
+
   #editor-wrap {
-    padding: 20px 18px;
+    padding: 16px 14px 28px;
   }
+  #editor {
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  #kanban-wrap {
+    padding: 12px;
+  }
+  .kanban-column {
+    min-width: 268px;
+  }
+  #sheet-wrap {
+    padding: 10px;
+  }
+
+  .share-bar {
+    height: 50px;
+    padding: 0 12px;
+    gap: 8px;
+    border-radius: 14px;
+  }
+  .share-body {
+    border-radius: 16px;
+    padding: 16px 14px;
+  }
+
   .h-sidebar {
     top: 8px;
     right: -100%;
     bottom: 8px;
+    width: min(88vw, 320px);
   }
   .h-sidebar.open {
     right: 8px;
@@ -1941,11 +2113,11 @@ body {
               <span class="tab-default-pin" title="Đặt làm mặc định" data-pin="note"><svg class="ui-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
             </button>
             <button class="switch-tab" data-view="kanban" id="tab-kanban">
-              <span class="tab-title-inner"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7"/><path d="M12 7v4"/><path d="M16 7v9"/></svg> Bảng (Kanban)</span>
+              <span class="tab-title-inner"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7"/><path d="M12 7v4"/><path d="M16 7v9"/></svg> Bảng<span class="tab-sub"> (Kanban)</span></span>
               <span class="tab-default-pin" title="Đặt làm mặc định" data-pin="kanban"><svg class="ui-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
             </button>
             <button class="switch-tab" data-view="sheet" id="tab-sheet">
-              <span class="tab-title-inner"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg> Bảng tính (Sheet)</span>
+              <span class="tab-title-inner"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg> Bảng tính<span class="tab-sub"> (Sheet)</span></span>
               <span class="tab-default-pin" title="Đặt làm mặc định" data-pin="sheet"><svg class="ui-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
             </button>
           </div>
