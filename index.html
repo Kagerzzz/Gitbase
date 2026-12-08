@@ -6,7 +6,7 @@
 <title>Notepad</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,wght@0,300;0,600;1,300&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg:         #0e0f11;
@@ -1246,6 +1246,618 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
   color: var(--text-3);
   font-size: 12px;
 }
+
+/* ==========================================================================
+   BENTO WORKSPACE DESIGN SYSTEM — GitBase (Notepad)
+   Floating Bento tiles, 1px subtle hairline borders, layered dark elevation,
+   and 100% unified stroke SVG icon alignment
+   ========================================================================== */
+:root {
+  --bg:           #08090d;
+  --surface:      #11131a;
+  --surface2:     #171a24;
+  --surface3:     #1e2330;
+  --border:       rgba(255, 255, 255, 0.08);
+  --border2:      rgba(255, 255, 255, 0.14);
+  --accent:       #60a5fa;
+  --accent-dim:   rgba(96, 165, 250, 0.14);
+  --green:        #4ade80;
+  --amber:        #fbbf24;
+  --red:          #f87171;
+  --text:         #f1f5f9;
+  --text-2:       #94a3b8;
+  --text-3:       #64748b;
+  --sans:         'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --bento-radius: 18px;
+  --bento-gap:    12px;
+  --bento-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --bento-shadow-sm: 0 4px 14px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --sidebar-w:    284px;
+}
+
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 8% 0%, rgba(96, 165, 250, 0.09), transparent 36%),
+    radial-gradient(circle at 92% 100%, rgba(139, 92, 246, 0.08), transparent 38%);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Unified SVG Icon Utilities */
+.ui-icon {
+  display: inline-block;
+  vertical-align: middle;
+  stroke: currentColor;
+  flex-shrink: 0;
+}
+@keyframes uiSpin {
+  to { transform: rotate(360deg); }
+}
+.ui-spin {
+  animation: uiSpin 0.85s linear infinite;
+}
+
+/* Align flex icon + text cleanly everywhere */
+.btn-save-manual,
+.btn-share-note,
+.icon-btn,
+.btn-primary,
+.btn-ghost,
+.btn-copy,
+.share-pill,
+.modal-title,
+.perm-opt,
+.h-sidebar-title,
+.tab-title-inner,
+.switch-tab,
+.sheet-toggle-btn,
+.sheet-btn-transparent,
+.col-menu-item,
+.btn-add-card,
+.save-indicator,
+#toast,
+#s-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.col-menu-item { justify-content: flex-start; }
+.modal-title { justify-content: flex-start; gap: 8px; }
+.h-sidebar-title { justify-content: flex-start; gap: 8px; }
+
+/* LOGIN BENTO CARD */
+#login-screen {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 30% 20%, rgba(96, 165, 250, 0.14), transparent 45%),
+    radial-gradient(circle at 75% 80%, rgba(139, 92, 246, 0.10), transparent 45%);
+}
+.login-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 28px;
+  box-shadow: var(--bento-shadow);
+}
+.field input,
+.modal input,
+.modal select,
+.modal textarea {
+  background: var(--bg) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  font-family: var(--sans) !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+.field input:focus,
+.modal input:focus,
+.modal select:focus,
+.modal textarea:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-dim) !important;
+}
+.btn-primary {
+  border-radius: 12px;
+  font-family: var(--sans);
+  font-weight: 600;
+  background: linear-gradient(135deg, #60a5fa, #3b82f6);
+  box-shadow: 0 6px 18px -6px rgba(59, 130, 246, 0.65);
+  transition: transform 0.15s ease, box-shadow 0.18s ease, opacity 0.15s ease;
+}
+.btn-primary:hover {
+  opacity: 0.96;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -6px rgba(59, 130, 246, 0.75);
+}
+.btn-primary.danger {
+  background: linear-gradient(135deg, #f87171, #ef4444);
+  box-shadow: 0 6px 18px -6px rgba(239, 68, 68, 0.55);
+}
+
+/* MAIN APP BENTO SHELL */
+#app {
+  padding: var(--bento-gap);
+  gap: var(--bento-gap);
+  background: transparent;
+}
+.topbar {
+  height: 54px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 0 14px;
+  gap: 8px;
+  box-shadow: var(--bento-shadow-sm);
+}
+.topbar-logo {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.btn-save-manual,
+.btn-share-note,
+.icon-btn {
+  border-radius: 10px;
+  padding: 7px 13px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  transition: all 0.18s ease;
+}
+.btn-save-manual:hover {
+  border-color: rgba(74, 222, 128, 0.5);
+  background: rgba(74, 222, 128, 0.1);
+  color: var(--green);
+}
+.btn-save-manual.saving {
+  border-color: rgba(96, 165, 250, 0.55);
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+.btn-save-manual.saved {
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(74, 222, 128, 0.12);
+  color: var(--green);
+}
+.btn-share-note {
+  background: var(--accent-dim);
+  border-color: rgba(96, 165, 250, 0.28);
+  color: var(--accent);
+}
+.btn-share-note:hover {
+  background: rgba(96, 165, 250, 0.22);
+  border-color: var(--accent);
+}
+.icon-btn:hover {
+  background: var(--surface3);
+  border-color: var(--border2);
+  color: var(--text);
+}
+.icon-btn.danger:hover {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: var(--red);
+}
+
+/* WORKSPACE BENTO GRID */
+.workspace {
+  gap: var(--bento-gap);
+  height: calc(100vh - 54px - 36px);
+  min-height: 0;
+}
+
+/* SIDEBAR BENTO TILE */
+#sidebar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--bento-radius);
+  box-shadow: var(--bento-shadow);
+  overflow: hidden;
+}
+.sidebar-top {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  gap: 8px;
+}
+.search-wrap {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.search-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.search-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-3);
+}
+#search-inp {
+  font-family: var(--sans);
+  font-size: 12.5px;
+}
+.btn-new-note {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #60a5fa, #3b82f6);
+  color: #fff;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px -3px rgba(59, 130, 246, 0.6);
+  transition: transform 0.15s ease, box-shadow 0.18s ease;
+}
+.btn-new-note:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -3px rgba(59, 130, 246, 0.75);
+}
+#note-list {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.note-item {
+  border-radius: 12px;
+  padding: 10px 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+.note-item:hover {
+  background: var(--surface2);
+  border-color: var(--border);
+}
+.note-item.active {
+  background: var(--accent-dim);
+  border-color: rgba(96, 165, 250, 0.32);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.note-title {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 13px;
+}
+.note-date {
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+.drag-handle,
+.note-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+}
+
+/* EDITOR BENTO TILE */
+#editor-area {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--bento-radius);
+  box-shadow: var(--bento-shadow);
+  overflow: hidden;
+}
+.empty-glyph {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  opacity: 1;
+  margin-bottom: 12px;
+}
+.empty-hint {
+  font-family: var(--sans);
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+/* BENTO VIEW SWITCHER BAR */
+.view-switcher-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+  height: auto;
+}
+.switcher-tabs {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 4px;
+}
+.switch-tab {
+  border-radius: 9px;
+  padding: 6px 12px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  color: var(--text-2);
+  transition: all 0.16s ease;
+}
+.switch-tab:hover {
+  color: var(--text);
+  background: var(--surface2);
+}
+.switch-tab.active {
+  background: var(--surface2);
+  color: var(--text);
+  border-color: var(--border2);
+  box-shadow: var(--bento-shadow-sm);
+}
+.tab-default-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+}
+
+/* BENTO TOOLBAR */
+.toolbar {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 16px;
+  height: auto;
+  min-height: 50px;
+  gap: 6px;
+}
+#note-title-inp {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.tb-btn,
+.tb-btn-color {
+  border-radius: 9px;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+.tb-btn:hover,
+.tb-btn-color:hover {
+  background: var(--surface3);
+  border-color: var(--border);
+  color: var(--text);
+}
+.tb-select-wrap {
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.tb-select-icon {
+  display: inline-flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+/* EDITOR CANVAS */
+#editor-wrap {
+  background: var(--surface);
+  padding: 32px 48px;
+}
+
+/* KANBAN BENTO BOARD */
+#kanban-wrap {
+  background: var(--bg);
+  padding: 18px;
+}
+.kanban-column {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--bento-shadow-sm);
+  padding: 12px;
+}
+.kanban-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 12px 13px;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.kanban-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(96, 165, 250, 0.35);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.55);
+}
+.btn-add-card,
+.btn-add-column {
+  border-radius: 11px;
+  border: 1px dashed var(--border2);
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: all 0.16s ease;
+}
+.btn-add-card:hover,
+.btn-add-column:hover {
+  background: var(--surface2);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.col-menu-dropdown {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: var(--bento-shadow);
+}
+.col-menu-item {
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  padding: 7px 10px;
+}
+
+/* SHEET BENTO SURFACE */
+#sheet-wrap {
+  padding: 14px;
+  background: var(--bg);
+}
+.sheet-table-container {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: auto;
+  box-shadow: var(--bento-shadow-sm);
+}
+
+/* SHARE SCREEN BENTO */
+#share-screen {
+  padding: var(--bento-gap);
+  gap: var(--bento-gap);
+  background: transparent;
+}
+.share-bar {
+  height: 54px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 0 18px;
+  box-shadow: var(--bento-shadow-sm);
+}
+.share-body {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--bento-radius);
+  box-shadow: var(--bento-shadow);
+  margin: 0 auto;
+  max-width: 980px;
+  width: 100%;
+}
+
+/* MODALS, HISTORY DRAWER & TOAST (BENTO) */
+.overlay {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: var(--bento-shadow);
+  font-family: var(--sans);
+}
+.btn-ghost {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text-2);
+  font-family: var(--sans);
+}
+.btn-ghost:hover {
+  border-color: var(--border2);
+  color: var(--text);
+  background: var(--surface3);
+}
+.perm-opt {
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  padding: 9px 10px;
+}
+.perm-opt.sel {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+.btn-copy {
+  border-radius: 10px;
+  font-family: var(--sans);
+  font-weight: 600;
+}
+.h-sidebar {
+  top: var(--bento-gap);
+  right: -360px;
+  bottom: var(--bento-gap);
+  height: auto;
+  border-radius: var(--bento-radius);
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  box-shadow: var(--bento-shadow);
+}
+.h-sidebar.open {
+  right: var(--bento-gap);
+}
+.h-log-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+#toast {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: var(--bento-shadow);
+}
+.lb-controls {
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+}
+.lb-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+}
+
+/* MOBILE BENTO */
+@media (max-width: 768px) {
+  #app, #share-screen {
+    padding: 8px;
+    gap: 8px;
+  }
+  .workspace {
+    height: calc(100vh - 54px - 24px);
+    gap: 0;
+  }
+  #sidebar {
+    border-radius: 0 18px 18px 0;
+  }
+  #editor-wrap {
+    padding: 20px 18px;
+  }
+  .h-sidebar {
+    top: 8px;
+    right: -100%;
+    bottom: 8px;
+  }
+  .h-sidebar.open {
+    right: 8px;
+  }
+}
 </style>
 </head>
 <body>
@@ -1276,10 +1888,10 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
 <div id="share-screen">
   <div class="share-bar">
     <div class="share-logo">Notepad</div>
-    <div class="share-pill" id="share-pill">👁 Chỉ xem</div>
+    <div class="share-pill" id="share-pill"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> <span>Chỉ xem</span></div>
     <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
       <span id="s-st" style="font-size:12px;color:var(--text-3)"></span>
-      <button id="s-save" style="display:none;background:var(--accent);border:none;color:#fff;border-radius:8px;padding:7px 18px;font-family:var(--mono);font-size:12px;font-weight:500;cursor:pointer;transition:opacity .15s">💾 Lưu thay đổi</button>
+      <button id="s-save" style="display:none;background:var(--accent);border:none;color:#fff;border-radius:8px;padding:7px 18px;font-family:var(--mono);font-size:12px;font-weight:500;cursor:pointer;transition:opacity .15s"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> <span>Lưu thay đổi</span></button>
     </div>
   </div>
   <div class="share-body" id="share-body"></div>
@@ -1288,31 +1900,31 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
 <!-- MAIN APP -->
 <div id="app">
   <div class="topbar">
-    <button class="hamburger" id="btn-hamburger" title="Mở danh sách">☰</button>
+    <button class="hamburger" id="btn-hamburger" title="Mở danh sách"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
     <div class="topbar-logo">Notepad</div>
     <div class="topbar-save-group">
       <span class="save-indicator" id="save-ind"></span>
-      <button class="btn-save-manual" id="btn-save-manual" title="Lưu thủ công (Ctrl+S)">💾 Lưu</button>
-      <button class="btn-share-note" id="btn-share">⤤ Chia sẻ</button>
+      <button class="btn-save-manual" id="btn-save-manual" title="Lưu thủ công (Ctrl+S)"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> <span>Lưu</span></button>
+      <button class="btn-share-note" id="btn-share"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg> <span>Chia sẻ</span></button>
     </div>
-    <button class="icon-btn" id="btn-settings" title="Đổi tài khoản/mật khẩu">⚙ Cài đặt</button>
-    <button class="icon-btn danger" id="btn-logout">↩ Đăng xuất</button>
+    <button class="icon-btn" id="btn-settings" title="Đổi tài khoản/mật khẩu"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> <span>Cài đặt</span></button>
+    <button class="icon-btn danger" id="btn-logout"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> <span>Đăng xuất</span></button>
   </div>
   <div class="workspace">
     <div id="sidebar-overlay"></div>
     <div id="sidebar">
       <div class="sidebar-top">
         <div class="search-wrap">
-          <span class="search-icon">⌕</span>
+          <span class="search-icon"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
           <input id="search-inp" type="text" placeholder="Tìm kiếm..."/>
         </div>
-        <button class="btn-new-note" id="btn-new" title="Tạo ghi chú mới">+</button>
+        <button class="btn-new-note" id="btn-new" title="Tạo ghi chú mới"><svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
       </div>
       <div id="note-list"></div>
     </div>
     <div id="editor-area">
       <div id="empty-state">
-        <div class="empty-glyph">∅</div>
+        <div class="empty-glyph"><svg class="ui-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
         <div class="empty-hint">Chọn hoặc tạo ghi chú mới</div>
       </div>
       <div id="editor-panel">
@@ -1320,16 +1932,16 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
         <div class="view-switcher-bar">
           <div class="switcher-tabs">
             <button class="switch-tab active" data-view="note" id="tab-note">
-              <span>📝 Ghi chú</span>
-              <span class="tab-default-pin" title="Đặt làm mặc định" data-pin="note">✓</span>
+              <span class="tab-title-inner"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Ghi chú</span>
+              <span class="tab-default-pin" title="Đặt làm mặc định" data-pin="note"><svg class="ui-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
             </button>
             <button class="switch-tab" data-view="kanban" id="tab-kanban">
-              <span>📋 Bảng (Kanban)</span>
-              <span class="tab-default-pin" title="Đặt làm mặc định" data-pin="kanban">✓</span>
+              <span class="tab-title-inner"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7"/><path d="M12 7v4"/><path d="M16 7v9"/></svg> Bảng (Kanban)</span>
+              <span class="tab-default-pin" title="Đặt làm mặc định" data-pin="kanban"><svg class="ui-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
             </button>
             <button class="switch-tab" data-view="sheet" id="tab-sheet">
-              <span>📊 Bảng tính (Sheet)</span>
-              <span class="tab-default-pin" title="Đặt làm mặc định" data-pin="sheet">✓</span>
+              <span class="tab-title-inner"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg> Bảng tính (Sheet)</span>
+              <span class="tab-default-pin" title="Đặt làm mặc định" data-pin="sheet"><svg class="ui-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
             </button>
           </div>
         </div>
@@ -1356,7 +1968,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
                 <option value="28px">28</option>
                 <option value="36px">36</option>
               </select>
-              <span class="tb-select-icon">▾</span>
+              <span class="tb-select-icon"><svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
             </div>
             <div class="tb-sep"></div>
             <div class="tb-pop-wrap">
@@ -1371,7 +1983,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
             </div>
             <div class="tb-pop-wrap">
               <button class="tb-btn-color" id="btn-bgcolor" title="Highlight">
-                <span style="font-size:15px;line-height:1">▐</span>
+                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
                 <div class="color-underline" id="bgcolor-bar" style="background:#fbbf24"></div>
               </button>
               <div class="color-picker-pop" id="pop-bgcolor">
@@ -1380,18 +1992,18 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
               </div>
             </div>
             <div class="tb-sep"></div>
-            <button class="tb-btn" data-cmd="link"        title="Chèn link">↗</button>
-            <button class="tb-btn" data-cmd="uploadImage" title="Chèn ảnh">🖼</button>
+            <button class="tb-btn" data-cmd="link" title="Chèn link"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+            <button class="tb-btn" data-cmd="uploadImage" title="Chèn ảnh"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
             <div class="tb-sep"></div>
           </div>
 
           <!-- Switch button (Xuống dòng / Cắt dòng) small size -->
           <div class="sheet-toggle-group" id="sheet-options-toolbar" style="display: none; background: var(--surface2); padding: 2px; border-radius: 6px; border: 1px solid var(--border); margin-right: 8px; align-items: center; flex-shrink: 0;">
-            <button class="sheet-toggle-btn" id="btn-sheet-wrap-text" style="font-size: 11px; padding: 3px 8px; border: none; background: none; border-radius: 4px; color: var(--text-2); cursor: pointer; font-family: var(--mono); transition: all 0.2s;">↩ Xuống</button>
-            <button class="sheet-toggle-btn" id="btn-sheet-clip-text" style="font-size: 11px; padding: 3px 8px; border: none; background: none; border-radius: 4px; color: var(--text-2); cursor: pointer; font-family: var(--mono); transition: all 0.2s;">⇥ Cắt</button>
+            <button class="sheet-toggle-btn" id="btn-sheet-wrap-text" style="font-size: 11px; padding: 3px 8px; border: none; background: none; border-radius: 4px; color: var(--text-2); cursor: pointer; font-family: var(--mono); transition: all 0.2s;"><svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="10" y2="18"/></svg> <span>Xuống</span></button>
+            <button class="sheet-toggle-btn" id="btn-sheet-clip-text" style="font-size: 11px; padding: 3px 8px; border: none; background: none; border-radius: 4px; color: var(--text-2); cursor: pointer; font-family: var(--mono); transition: all 0.2s;"><svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="12" y2="18"/><line x1="19" y1="10" x2="19" y2="20"/></svg> <span>Cắt</span></button>
           </div>
-          <button class="tb-btn" id="btn-history" title="Xem lịch sử hoạt động" style="font-size:13px">🕒</button>
-          <button class="tb-btn" id="btn-reload-note" title="Tải lại ghi chú" style="font-size:14px">↻</button>
+          <button class="tb-btn" id="btn-history" title="Xem lịch sử hoạt động"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+          <button class="tb-btn" id="btn-reload-note" title="Tải lại ghi chú"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
         </div>
         <!-- Hidden file input for image upload -->
         <input type="file" id="img-file-inp" accept="image/*" style="display:none"/>
@@ -1426,17 +2038,17 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
 <div class="overlay" id="share-overlay">
   <div class="modal">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <div class="modal-title">⤤ Chia sẻ ghi chú</div>
+      <div class="modal-title"><svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg> <span>Chia sẻ ghi chú</span></div>
       <div style="display:flex;gap:8px;flex-shrink:0">
-        <button class="btn-primary" id="btn-save-share" style="padding:8px 16px;font-size:12px">💾 Cập nhật link</button>
+        <button class="btn-primary" id="btn-save-share" style="padding:8px 16px;font-size:12px"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> <span>Cập nhật link</span></button>
         <button class="btn-ghost" id="btn-modal-close">Đóng</button>
       </div>
     </div>
     <div class="modal-desc">Tạo link chia sẻ. Người nhận chỉ thấy đúng ghi chú này, không thấy danh sách.</div>
     <div class="perm-row">
-      <div class="perm-opt sel" data-perm="view">👁 Chỉ xem</div>
-      <div class="perm-opt"     data-perm="edit">✏️ Có thể sửa</div>
-      <div class="perm-opt"     data-perm="private">🔒 Riêng tư</div>
+      <div class="perm-opt sel" data-perm="view"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> <span>Chỉ xem</span></div>
+      <div class="perm-opt" data-perm="edit"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> <span>Có thể sửa</span></div>
+      <div class="perm-opt" data-perm="private"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> <span>Riêng tư</span></div>
     </div>
     <div class="field" style="margin-top:4px">
       <label>Đường dẫn tùy chỉnh (Slug)</label>
@@ -1455,7 +2067,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
 <div class="overlay" id="settings-overlay">
   <div class="modal" style="max-width:420px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
-      <div class="modal-title">⚙ Đổi tài khoản / mật khẩu</div>
+      <div class="modal-title"><svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> <span>Đổi tài khoản / mật khẩu</span></div>
       <button class="btn-ghost" id="btn-settings-close">Đóng</button>
     </div>
     <div class="modal-desc" style="margin-bottom:8px">Nhập thông tin hiện tại để xác nhận, sau đó nhập thông tin mới.</div>
@@ -1552,7 +2164,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
       <div class="field">
         <label>Ảnh đính kèm (nhiều ảnh)</label>
         <div style="display:flex;align-items:center;gap:8px">
-          <button class="btn-ghost" id="btn-card-upload-img" style="padding:6px 12px;font-size:12px">🖼 Tải ảnh lên</button>
+          <button class="btn-ghost" id="btn-card-upload-img" style="padding:6px 12px;font-size:12px"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> <span>Tải ảnh lên</span></button>
           <input type="file" id="card-img-file-inp" accept="image/*" multiple style="display:none"/>
           <span id="card-img-uploading-status" style="font-size:11px;color:var(--text-3)"></span>
         </div>
@@ -1570,16 +2182,16 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
 </div>
 
 <div id="img-resizer" style="display:none">
-  <button class="resizer-zoom-btn" title="Phóng to ảnh">🔍</button>
+  <button class="resizer-zoom-btn" title="Phóng to ảnh"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
   <div class="resizer-handle"></div>
 </div>
 
 <div id="lightbox" style="display:none">
-  <button class="lb-close">✕</button>
+  <button class="lb-close" aria-label="Đóng"><svg class="ui-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
   <div class="lb-controls">
-    <button id="lb-zoom-out">−</button>
+    <button id="lb-zoom-out" aria-label="Thu nhỏ"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
     <button id="lb-zoom-reset">100%</button>
-    <button id="lb-zoom-in">+</button>
+    <button id="lb-zoom-in" aria-label="Phóng to"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
   </div>
   <img id="lb-img" src="" alt="Zoomed" draggable="false"/>
 </div>
@@ -1587,8 +2199,8 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
 <!-- HISTORY SIDEBAR -->
 <div id="history-sidebar" class="h-sidebar">
   <div class="h-sidebar-header">
-    <span class="h-sidebar-title">🕒 Lịch sử hoạt động</span>
-    <button class="h-sidebar-close" id="btn-history-close" title="Đóng">✕</button>
+    <span class="h-sidebar-title"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <span>Lịch sử hoạt động</span></span>
+    <button class="h-sidebar-close" id="btn-history-close" title="Đóng"><svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
   </div>
   <div class="h-sidebar-body" id="history-list-container">
     <!-- Log list will be populated dynamically -->
@@ -1598,6 +2210,45 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
 <div id="toast"></div>
 
 <script>
+const UI_ICON_PATHS = {
+  eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+  menu: '<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>',
+  share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+  search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+  plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  minus: '<line x1="5" y1="12" x2="19" y2="12"/>',
+  fileText: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+  kanban: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7"/><path d="M12 7v4"/><path d="M16 7v9"/>',
+  table: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  chevronDown: '<polyline points="6 9 12 15 18 9"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+  highlighter: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+  wrapText: '<line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="10" y2="18"/>',
+  clipText: '<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="12" y2="18"/><line x1="19" y1="10" x2="19" y2="20"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  zoomIn: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>',
+  x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  grip: '<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>',
+  moreVertical: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
+  loader: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+  dot: '<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/>'
+};
+function uiIcon(name, size = 14, cls = '') {
+  const paths = UI_ICON_PATHS[name] || '';
+  const c = cls ? `ui-icon ${cls}` : 'ui-icon';
+  return `<svg class="${c}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
 // CONFIG
 const API = '/api/api';
 let activeShareToken = '';
@@ -1633,9 +2284,11 @@ async function api(payload) {
 
 // TOAST
 let _tt;
-function toast(msg, dur=2400) {
+function toast(msg, dur=2400, kind='ok') {
   const el = document.getElementById('toast');
-  el.textContent = msg;
+  const iconName = kind === 'error' ? 'x' : 'check';
+  el.innerHTML = `${uiIcon(iconName, 14)} <span></span>`;
+  el.querySelector('span').textContent = msg;
   el.classList.add('show');
   clearTimeout(_tt);
   _tt = setTimeout(() => el.classList.remove('show'), dur);
@@ -1689,7 +2342,7 @@ function markUnsaved(section) {
   const el = document.getElementById('save-ind');
   if (el) {
     el.className = 'save-indicator saving';
-    el.textContent = '● Chưa lưu';
+    el.innerHTML = `${uiIcon('dot', 10)} <span>Chưa lưu</span>`;
   }
 }
 
@@ -1825,7 +2478,7 @@ document.querySelectorAll('.tab-default-pin').forEach(pin => {
       await api({ action: 'updateNote', id: current.id, default_view: view });
       const idx = notes.findIndex(x => x.id === current.id);
       if (idx !== -1) notes[idx].default_view = view;
-      toast('✓ Đã đặt chế độ mặc định');
+      toast('Đã đặt chế độ mặc định');
     } catch(err) {
       toast('Lỗi lưu mặc định: ' + err.message);
     }
@@ -1936,7 +2589,7 @@ function renderSheetTable() {
         <div class="col-header-wrap">
           <input class="sheet-col-header-input" value="${esc(col.name)}" data-col-id="${col.id}" placeholder="Tên cột..." />
           <div class="col-header-actions">
-            <button class="col-action-btn del" title="Xóa cột">🗑</button>
+            <button class="col-action-btn del" title="Xóa cột">${uiIcon('trash', 13)}</button>
           </div>
         </div>
         <div class="col-resize-handle"></div>
@@ -1946,7 +2599,7 @@ function renderSheetTable() {
   
   headerHtml += `
     <th style="width: auto; min-width: 110px; text-align: center; background: var(--surface); border-right: none;">
-      <button class="sheet-btn-transparent" id="btn-sheet-header-add-col" style="margin: auto;" title="Thêm cột">＋ Thêm cột</button>
+      <button class="sheet-btn-transparent" id="btn-sheet-header-add-col" style="margin: auto;" title="Thêm cột">${uiIcon('plus', 13)} <span>Thêm cột</span></button>
     </th>
   `;
   headerHtml += '</tr>';
@@ -1961,7 +2614,7 @@ function renderSheetTable() {
     bodyHtml += `
       <td style="text-align: center; position: relative; ${sttStyle}">
         <span class="row-num-text">${rowIndex + 1}</span>
-        <button class="col-action-btn del row-del-btn" style="display: none; position: absolute; inset: 0; margin: auto; background: var(--surface2); width: 100%; height: 100%; align-items: center; justify-content: center;" title="Xóa hàng">🗑</button>
+        <button class="col-action-btn del row-del-btn" style="display: none; position: absolute; inset: 0; margin: auto; background: var(--surface2); width: 100%; height: 100%; align-items: center; justify-content: center;" title="Xóa hàng">${uiIcon('trash', 13)}</button>
         <div class="row-resize-handle"></div>
       </td>
     `;
@@ -1991,7 +2644,7 @@ function renderSheetTable() {
   bodyHtml += `
     <tr class="sheet-add-row-tr" style="height: 38px;">
       <td colspan="${data.columns.length + 2}" style="background: var(--surface2); border-bottom: none; border-right: none; padding: 4px 12px; align-content: center;">
-        <button class="sheet-btn-transparent" id="btn-sheet-footer-add-row" title="Thêm hàng">＋ Thêm dòng</button>
+        <button class="sheet-btn-transparent" id="btn-sheet-footer-add-row" title="Thêm hàng">${uiIcon('plus', 13)} <span>Thêm dòng</span></button>
       </td>
     </tr>
   `;
@@ -2357,7 +3010,7 @@ function copyColumnContent(colId, cardsArray) {
   }).join('\n\n');
   
   navigator.clipboard.writeText(text).then(() => {
-    toast('✓ Đã sao chép nội dung cột');
+    toast('Đã sao chép nội dung cột');
   }).catch(err => {
     toast('Lỗi sao chép: ' + err.message);
   });
@@ -2408,7 +3061,7 @@ function renderKanbanBoard() {
       
       cardsHtml += `
         <div class="kanban-card" data-id="${c.id}" draggable="true">
-          <span class="card-drag-handle">⠿</span>
+          <span class="card-drag-handle">${uiIcon('grip', 13)}</span>
           <div class="card-header-row">
             <div class="card-title">${esc(c.name || 'Thẻ không tên')}</div>
             ${codeHtml}
@@ -2421,7 +3074,7 @@ function renderKanbanBoard() {
     
     colEl.innerHTML = `
       <div class="column-header">
-        <span class="column-drag-handle">⠿</span>
+        <span class="column-drag-handle">${uiIcon('grip', 14)}</span>
         <div class="column-info">
           <div class="column-name" style="cursor:pointer; display: flex; align-items: center; gap: 6px;">
             <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${esc(col.name)}</span>
@@ -2430,18 +3083,18 @@ function renderKanbanBoard() {
           <div class="column-code">${esc(col.code || '')}</div>
         </div>
         <div class="column-actions">
-          <button class="col-act-btn col-menu-trigger" title="Lựa chọn">⋮</button>
+          <button class="col-act-btn col-menu-trigger" title="Lựa chọn">${uiIcon('moreVertical', 14)}</button>
           <div class="col-menu-dropdown">
-            <button class="col-menu-item col-copy" type="button">📋 Sao chép nội dung</button>
-            <button class="col-menu-item col-edit" type="button">✎ Sửa cột</button>
-            <button class="col-menu-item col-del danger" type="button">✕ Xóa cột</button>
+            <button class="col-menu-item col-copy" type="button">${uiIcon('copy', 13)} <span>Sao chép nội dung</span></button>
+            <button class="col-menu-item col-edit" type="button">${uiIcon('edit', 13)} <span>Sửa cột</span></button>
+            <button class="col-menu-item col-del danger" type="button">${uiIcon('trash', 13)} <span>Xóa cột</span></button>
           </div>
         </div>
       </div>
       <div class="card-list" data-column-id="${col.id}">
         ${cardsHtml}
       </div>
-      <button class="btn-add-card" data-col-id="${col.id}">+ Thêm thẻ</button>
+      <button class="btn-add-card" data-col-id="${col.id}">${uiIcon('plus', 13)} <span>Thêm thẻ</span></button>
     `;
     
     const dragHandle = colEl.querySelector('.column-drag-handle');
@@ -2850,7 +3503,7 @@ function renderCardImageAttachments() {
     item.className = 'card-img-item';
     item.innerHTML = `
       <img src="${url}" referrerpolicy="no-referrer" alt="Thumbnail"/>
-      <button class="card-img-item-del" data-idx="${idx}" title="Xóa ảnh">✕</button>
+      <button class="card-img-item-del" data-idx="${idx}" title="Xóa ảnh">${uiIcon('x', 12)}</button>
     `;
     item.querySelector('img').onclick = () => openLightbox(url);
     item.querySelector('.card-img-item-del').onclick = (e) => {
@@ -2870,7 +3523,7 @@ document.getElementById('card-img-file-inp').onchange = async function() {
   const files = this.files;
   if (!files || files.length === 0) return;
   const statusEl = document.getElementById('card-img-uploading-status');
-  statusEl.textContent = `⏳ Đang tải ${files.length} ảnh...`;
+  statusEl.innerHTML = `${uiIcon('loader', 12, 'ui-spin')} Đang tải ${files.length} ảnh...`;
   try {
     for (const file of files) {
       const b64 = await blobToB64(file);
@@ -2882,11 +3535,11 @@ document.getElementById('card-img-file-inp').onchange = async function() {
       });
       cardAttachedImages.push(res.url);
     }
-    statusEl.textContent = '✓ Thành công!';
+    statusEl.innerHTML = `${uiIcon('check', 12)} Thành công!`;
     setTimeout(() => { statusEl.textContent = ''; }, 2000);
     renderCardImageAttachments();
   } catch(err) {
-    statusEl.textContent = '✕ Lỗi: ' + err.message;
+    statusEl.innerHTML = `${uiIcon('x', 12)} Lỗi: ` + esc(err.message);
   }
   this.value = '';
 };
@@ -2910,7 +3563,7 @@ async function checkShareMode() {
   try {
     const note = await api({ action: 'getByToken', token });
     if (note.error || !note.id) {
-      document.getElementById('share-body').innerHTML = '<p style="color:var(--text-3);padding:40px 0">🔒 Ghi chú ở trạng thái riêng tư.</p>';
+      document.getElementById('share-body').innerHTML = `<p style="color:var(--text-3);padding:40px 0;display:flex;align-items:center;gap:8px">${uiIcon('lock', 16)} Ghi chú ở trạng thái riêng tư.</p>`;
       return true;
     }
     
@@ -2922,7 +3575,7 @@ async function checkShareMode() {
     if (!Array.isArray(note.kanban_data.cards)) note.kanban_data.cards = [];
 
     const pill = document.getElementById('share-pill');
-    if (note.share_perm === 'edit') { pill.textContent = '✏️ Có thể sửa'; pill.classList.add('edit'); }
+    if (note.share_perm === 'edit') { pill.innerHTML = `${uiIcon('edit', 13)} <span>Có thể sửa</span>`; pill.classList.add('edit'); }
     
     const body = document.getElementById('share-body');
     body.innerHTML = `
@@ -2933,13 +3586,13 @@ async function checkShareMode() {
         }
         <div class="view-switcher-bar" style="padding: 0; background: transparent; height: 36px; border-bottom: 1px solid var(--border); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
           <div class="switcher-tabs">
-            <button class="switch-tab active" data-sview="note" id="s-tab-note" style="height: 30px;">📝 Ghi chú</button>
-            <button class="switch-tab" data-sview="kanban" id="s-tab-kanban" style="height: 30px;">📋 Bảng (Kanban)</button>
-            <button class="switch-tab" data-sview="sheet" id="s-tab-sheet" style="height: 30px;">📊 Bảng tính</button>
+            <button class="switch-tab active" data-sview="note" id="s-tab-note" style="height: 30px;">${uiIcon('fileText', 13)} <span>Ghi chú</span></button>
+            <button class="switch-tab" data-sview="kanban" id="s-tab-kanban" style="height: 30px;">${uiIcon('kanban', 13)} <span>Bảng (Kanban)</span></button>
+            <button class="switch-tab" data-sview="sheet" id="s-tab-sheet" style="height: 30px;">${uiIcon('table', 13)} <span>Bảng tính</span></button>
           </div>
           <div class="sheet-toggle-group" id="s-sheet-options-bar" style="display: none; background: var(--surface2); padding: 2px; border-radius: 6px; border: 1px solid var(--border); align-items: center; flex-shrink: 0;">
-            <button class="sheet-toggle-btn" id="btn-s-sheet-wrap-text" style="font-size: 11px; padding: 3px 8px; border: none; background: none; border-radius: 4px; color: var(--text-2); cursor: pointer; font-family: var(--mono); transition: all 0.2s;">↩ Xuống</button>
-            <button class="sheet-toggle-btn" id="btn-s-sheet-clip-text" style="font-size: 11px; padding: 3px 8px; border: none; background: none; border-radius: 4px; color: var(--text-2); cursor: pointer; font-family: var(--mono); transition: all 0.2s;">⇥ Cắt</button>
+            <button class="sheet-toggle-btn" id="btn-s-sheet-wrap-text" style="font-size: 11px; padding: 3px 8px; border: none; background: none; border-radius: 4px; color: var(--text-2); cursor: pointer; font-family: var(--mono); transition: all 0.2s;"><svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="10" y2="18"/></svg> <span>Xuống</span></button>
+            <button class="sheet-toggle-btn" id="btn-s-sheet-clip-text" style="font-size: 11px; padding: 3px 8px; border: none; background: none; border-radius: 4px; color: var(--text-2); cursor: pointer; font-family: var(--mono); transition: all 0.2s;"><svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="12" y2="18"/><line x1="19" y1="10" x2="19" y2="20"/></svg> <span>Cắt</span></button>
           </div>
         </div>
       </div>
@@ -3019,7 +3672,7 @@ async function checkShareMode() {
       const sSave = document.getElementById('s-save');
       if (sSave) {
         sSave.disabled = false;
-        sSave.textContent = '💾 Lưu thay đổi';
+        sSave.innerHTML = `${uiIcon('save', 13)} <span>Lưu thay đổi</span>`;
       }
     }
 
@@ -3126,7 +3779,7 @@ async function checkShareMode() {
               ${isEdit 
                 ? `<input class="sheet-col-header-input" value="${esc(col.name)}" data-col-id="${col.id}" placeholder="Tên cột..." />
                    <div class="col-header-actions">
-                     <button class="col-action-btn del" title="Xóa cột">🗑</button>
+                     <button class="col-action-btn del" title="Xóa cột">${uiIcon('trash', 13)}</button>
                    </div>`
                 : `<span class="col-header-title" title="${esc(col.name)}">${esc(col.name)}</span>`
               }
@@ -3139,7 +3792,7 @@ async function checkShareMode() {
       if (isEdit) {
         headerHtml += `
           <th style="width: auto; min-width: 110px; text-align: center; background: var(--surface); border-right: none;">
-            <button class="sheet-btn-transparent" id="btn-s-sheet-header-add-col" style="margin: auto;" title="Thêm cột">＋ Thêm cột</button>
+            <button class="sheet-btn-transparent" id="btn-s-sheet-header-add-col" style="margin: auto;" title="Thêm cột">${uiIcon('plus', 13)} <span>Thêm cột</span></button>
           </th>
         `;
       }
@@ -3157,7 +3810,7 @@ async function checkShareMode() {
             <span class="row-num-text">${rowIndex + 1}</span>
             ${isEdit 
               ? `
-              <button class="col-action-btn del row-del-btn" style="display: none; position: absolute; inset: 0; margin: auto; background: var(--surface2); width: 100%; height: 100%; align-items: center; justify-content: center;" title="Xóa hàng">🗑</button>
+              <button class="col-action-btn del row-del-btn" style="display: none; position: absolute; inset: 0; margin: auto; background: var(--surface2); width: 100%; height: 100%; align-items: center; justify-content: center;" title="Xóa hàng">${uiIcon('trash', 13)}</button>
               <div class="row-resize-handle"></div>
               `
               : ''
@@ -3193,7 +3846,7 @@ async function checkShareMode() {
         bodyHtml += `
           <tr class="sheet-add-row-tr" style="height: 38px;">
             <td colspan="${data.columns.length + 2}" style="background: var(--surface2); border-bottom: none; border-right: none; padding: 4px 12px; align-content: center;">
-              <button class="sheet-btn-transparent" id="btn-s-sheet-footer-add-row" title="Thêm hàng">＋ Thêm dòng</button>
+              <button class="sheet-btn-transparent" id="btn-s-sheet-footer-add-row" title="Thêm hàng">${uiIcon('plus', 13)} <span>Thêm dòng</span></button>
             </td>
           </tr>
         `;
@@ -3573,7 +4226,7 @@ async function checkShareMode() {
           const descHtml = c.content ? `<div class="card-desc-preview">${esc(c.content)}</div>` : '';
           cardsHtml += `
             <div class="kanban-card" data-id="${c.id}" ${note.share_perm === 'edit' ? 'draggable="true"' : ''}>
-              ${note.share_perm === 'edit' ? `<span class="card-drag-handle">⠿</span>` : ''}
+              ${note.share_perm === 'edit' ? `<span class="card-drag-handle">${uiIcon('grip', 13)}</span>` : ''}
               <div class="card-header-row">
                 <div class="card-title">${esc(c.name || 'Thẻ không tên')}</div>
                 ${codeHtml}
@@ -3586,7 +4239,7 @@ async function checkShareMode() {
         
         colEl.innerHTML = `
           <div class="column-header">
-            ${note.share_perm === 'edit' ? `<span class="column-drag-handle">⠿</span>` : ''}
+            ${note.share_perm === 'edit' ? `<span class="column-drag-handle">${uiIcon('grip', 14)}</span>` : ''}
             <div class="column-info">
               <div class="column-name" style="display: flex; align-items: center; gap: 6px;">
                 <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${esc(col.name)}</span>
@@ -3596,23 +4249,23 @@ async function checkShareMode() {
             </div>
             ${note.share_perm === 'edit' ? `
               <div class="column-actions">
-                <button class="col-act-btn col-menu-trigger" title="Lựa chọn">⋮</button>
+                <button class="col-act-btn col-menu-trigger" title="Lựa chọn">${uiIcon('moreVertical', 14)}</button>
                 <div class="col-menu-dropdown">
-                  <button class="col-menu-item col-copy" type="button">📋 Sao chép nội dung</button>
-                  <button class="col-menu-item col-edit" type="button">✎ Sửa cột</button>
-                  <button class="col-menu-item col-del danger" type="button">✕ Xóa cột</button>
+                  <button class="col-menu-item col-copy" type="button">${uiIcon('copy', 13)} <span>Sao chép nội dung</span></button>
+                  <button class="col-menu-item col-edit" type="button">${uiIcon('edit', 13)} <span>Sửa cột</span></button>
+                  <button class="col-menu-item col-del danger" type="button">${uiIcon('trash', 13)} <span>Xóa cột</span></button>
                 </div>
               </div>
             ` : `
               <div class="column-actions">
-                <button class="col-act-btn col-copy-direct" title="Sao chép nội dung">📋</button>
+                <button class="col-act-btn col-copy-direct" title="Sao chép nội dung">${uiIcon('copy', 13)}</button>
               </div>
             `}
           </div>
           <div class="card-list" data-column-id="${col.id}">
             ${cardsHtml}
           </div>
-          ${note.share_perm === 'edit' ? `<button class="btn-add-card" data-col-id="${col.id}">+ Thêm thẻ</button>` : ''}
+          ${note.share_perm === 'edit' ? `<button class="btn-add-card" data-col-id="${col.id}">${uiIcon('plus', 13)} <span>Thêm thẻ</span></button>` : ''}
         `;
 
         if (note.share_perm === 'edit') {
@@ -3939,7 +4592,7 @@ async function checkShareMode() {
       
       async function doShareSave() {
         if (sSave.disabled) return;
-        sSave.disabled = true; sSave.textContent = '⏳ Đang lưu...';
+        sSave.disabled = true; sSave.innerHTML = `${uiIcon('loader', 13, 'ui-spin')} <span>Đang lưu...</span>`;
         sSt.textContent = '';
         try {
           const title = document.getElementById('s-title') ? document.getElementById('s-title').value : note.title;
@@ -3955,12 +4608,12 @@ async function checkShareMode() {
           if (ed) payload.content = ed.innerHTML;
           
           await api(payload);
-          sSave.textContent = '✓ Đã lưu';
+          sSave.innerHTML = `${uiIcon('check', 13)} <span>Đã lưu</span>`;
           sSt.style.color = 'var(--green)'; sSt.textContent = 'Đã lưu lúc ' + new Date().toLocaleTimeString('vi-VN');
-          setTimeout(() => { sSave.textContent = '💾 Lưu thay đổi'; sSave.disabled = false; }, 2000);
+          setTimeout(() => { sSave.innerHTML = `${uiIcon('save', 13)} <span>Lưu thay đổi</span>`; sSave.disabled = false; }, 2000);
         } catch(e) {
-          sSave.textContent = '✕ Lỗi'; sSt.style.color = 'var(--red)'; sSt.textContent = e.message;
-          setTimeout(() => { sSave.textContent = '💾 Lưu thay đổi'; sSave.disabled = false; }, 2500);
+          sSave.innerHTML = `${uiIcon('x', 13)} <span>Lỗi</span>`; sSt.style.color = 'var(--red)'; sSt.textContent = e.message;
+          setTimeout(() => { sSave.innerHTML = `${uiIcon('save', 13)} <span>Lưu thay đổi</span>`; sSave.disabled = false; }, 2500);
         }
       }
       sSave.onclick = doShareSave;
@@ -4076,12 +4729,12 @@ function renderList(filter='') {
     div.dataset.id = n.id;
     div.draggable = true;
     div.innerHTML = `
-      <span class="drag-handle" title="Kéo để sắp xếp">⠿</span>
+      <span class="drag-handle" title="Kéo để sắp xếp">${uiIcon('grip', 13)}</span>
       <div class="note-item-info">
         <div class="note-title">${esc(n.title||'Không có tiêu đề')}</div>
         <div class="note-date">${ds}</div>
       </div>
-      <button class="note-del" title="Xóa">✕</button>`;
+      <button class="note-del" title="Xóa">${uiIcon('x', 13)}</button>`;
     div.addEventListener('click', e => {
       if (e.target.classList.contains('note-del') || e.target.classList.contains('drag-handle')) return;
       openNote(n);
@@ -4403,8 +5056,8 @@ document.getElementById('editor').addEventListener('input', triggerSave);
     tip.id = 'link-tooltip';
     tip.innerHTML = `
       <a href="${aEl.href}" target="_blank" class="tip-href">${aEl.href}</a>
-      <button class="tip-btn" id="tip-edit">✎</button>
-      <button class="tip-btn danger" id="tip-unlink">✕</button>
+      <button class="tip-btn" id="tip-edit">${uiIcon('edit', 13)}</button>
+      <button class="tip-btn danger" id="tip-unlink">${uiIcon('x', 13)}</button>
     `;
     document.body.appendChild(tip);
 
@@ -4444,7 +5097,7 @@ document.getElementById('editor').addEventListener('input', triggerSave);
     editor.focus();
     const ph = document.createElement('div');
     ph.className = 'img-uploading';
-    ph.textContent = '⏳ Đang tải ảnh lên Storage...';
+    ph.innerHTML = `${uiIcon('loader', 13, 'ui-spin')} Đang tải ảnh lên Storage...`;
     const sel = window.getSelection();
     if (sel && sel.rangeCount) {
       const r = sel.getRangeAt(0); r.collapse(false); r.insertNode(ph);
@@ -4455,9 +5108,9 @@ document.getElementById('editor').addEventListener('input', triggerSave);
       const img = document.createElement('img');
       img.src = res.url; img.setAttribute('referrerpolicy','no-referrer');
       ph.replaceWith(img);
-      toast('✓ Đã chèn ảnh');
+      toast('Đã chèn ảnh');
     } catch(err) {
-      ph.textContent = '✕ Lỗi: ' + err.message;
+      ph.innerHTML = `${uiIcon('x', 13)} Lỗi: ` + esc(err.message);
     }
     triggerSave();
   });
@@ -4504,7 +5157,7 @@ document.getElementById('editor').addEventListener('input', triggerSave);
   function buildSwatches(containerId, colors, applyFn, barId) {
     const wrap = document.getElementById(containerId);
     const clear = document.createElement('div');
-    clear.className = 'swatch clear'; clear.title = 'Xóa màu'; clear.textContent = '✕';
+    clear.className = 'swatch clear'; clear.title = 'Xóa màu'; clear.innerHTML = uiIcon('x', 12);
     clear.addEventListener('mousedown', e => {
       e.preventDefault(); applyRange(); editor.focus();
       applyFn(null); closeAllPickers(); triggerSave();
@@ -4577,7 +5230,7 @@ async function manualSave() {
   _isSavingManual = true;
   clearTimeout(_saveBtnResetTimer);
 
-  btn.textContent = '⏳ Đang lưu...'; btn.className = 'btn-save-manual saving';
+  btn.innerHTML = `${uiIcon('loader', 14, 'ui-spin')} <span>Đang lưu...</span>`; btn.className = 'btn-save-manual saving';
 
   try {
     // Nếu note vừa tạo theo kiểu optimistic và INSERT chưa xong, chờ nó hoàn tất trước
@@ -4624,13 +5277,13 @@ async function manualSave() {
     }
 
     resetDirtyState();
-    btn.textContent = '✓ Đã lưu'; btn.className = 'btn-save-manual saved';
+    btn.innerHTML = `${uiIcon('check', 14)} <span>Đã lưu</span>`; btn.className = 'btn-save-manual saved';
     setLastSaved();
-    _saveBtnResetTimer = setTimeout(() => { btn.textContent = '💾 Lưu'; btn.className = 'btn-save-manual'; }, 1500);
+    _saveBtnResetTimer = setTimeout(() => { btn.innerHTML = `${uiIcon('save', 14)} <span>Lưu</span>`; btn.className = 'btn-save-manual'; }, 1500);
   } catch(e) {
-    btn.textContent = '✕ Lỗi'; btn.className = 'btn-save-manual error';
+    btn.innerHTML = `${uiIcon('x', 14)} <span>Lỗi</span>`; btn.className = 'btn-save-manual error';
     setSaveError();
-    _saveBtnResetTimer = setTimeout(() => { btn.textContent = '💾 Lưu'; btn.className = 'btn-save-manual'; }, 2000);
+    _saveBtnResetTimer = setTimeout(() => { btn.innerHTML = `${uiIcon('save', 14)} <span>Lưu</span>`; btn.className = 'btn-save-manual'; }, 2000);
     toast('Lỗi lưu: ' + e.message);
   } finally {
     _isSavingManual = false;
@@ -4692,7 +5345,7 @@ function setupPaste(el) {
         const blob = item.getAsFile();
         const ph = document.createElement('div');
         ph.className = 'img-uploading';
-        ph.textContent = '⏳ Đang tải ảnh lên Storage...';
+        ph.innerHTML = `${uiIcon('loader', 13, 'ui-spin')} Đang tải ảnh lên Storage...`;
         insertAtCursor(el, ph);
         try {
           const b64 = await blobToB64(blob);
@@ -4702,9 +5355,9 @@ function setupPaste(el) {
           img.src = res.url;
           img.setAttribute('referrerpolicy', 'no-referrer');
           ph.replaceWith(img);
-          toast('✓ Đã chèn ảnh');
+          toast('Đã chèn ảnh');
         } catch(err) {
-          ph.textContent = '✕ Lỗi tải ảnh: ' + err.message;
+          ph.innerHTML = `${uiIcon('x', 13)} Lỗi tải ảnh: ` + esc(err.message);
           toast('Lỗi ảnh: ' + err.message);
         }
         triggerSave();
@@ -4799,7 +5452,7 @@ async function genShareLink() {
     if (res.token) slugInp.value = res.token;
     const url = `${location.origin}/tab/${res.token}`;
     document.getElementById('share-link').value = url;
-    toast('✓ Đã cập nhật link chia sẻ');
+    toast('Đã cập nhật link chia sẻ');
   } catch(e) {
     document.getElementById('share-link').value = 'Lỗi: ' + e.message;
   }
@@ -4809,7 +5462,7 @@ async function genShareLink() {
 document.getElementById('btn-copy').addEventListener('click', () => {
   navigator.clipboard.writeText(document.getElementById('share-link').value).then(() => {
     const btn = document.getElementById('btn-copy');
-    btn.textContent = '✓ Đã sao chép'; btn.classList.add('ok');
+    btn.innerHTML = `${uiIcon('check', 13)} <span>Đã sao chép</span>`; btn.classList.add('ok');
     setTimeout(() => { btn.textContent = 'Sao chép'; btn.classList.remove('ok'); }, 2000);
   });
 });
@@ -4850,9 +5503,9 @@ document.getElementById('btn-reload-note').addEventListener('click', async () =>
       }
       setTimeout(() => { isOpeningNote = false; }, 0);
     }
-    setSaveInd('saved', '✓ đã tải lại');
+    const el = document.getElementById('save-ind'); if (el) { el.className = 'save-indicator saved'; el.innerHTML = `${uiIcon('check', 12)} <span>Đã tải lại</span>`; }
     setTimeout(() => setSaveInd('',''), 2000);
-    toast('✓ Đã tải lại ghi chú');
+    toast('Đã tải lại ghi chú');
   } catch(e) {
     toast('Lỗi tải lại: ' + e.message);
   } finally {
@@ -4902,7 +5555,7 @@ document.getElementById('btn-settings-save').addEventListener('click', async () 
       newPassword: newPass || null
     });
     if (res.success) {
-      toast('✓ Đã cập nhật thông tin đăng nhập');
+      toast('Đã cập nhật thông tin đăng nhập');
       document.getElementById('settings-overlay').classList.remove('open');
     } else {
       errEl.textContent = res.error || 'Sai tài khoản hoặc mật khẩu hiện tại.';
