@@ -1744,7 +1744,7 @@ body {
   box-shadow: var(--bento-shadow-sm);
 }
 
-/* SHARE SCREEN BENTO */
+/* SHARE SCREEN BENTO (Mirrors Main Editor Bento Panel at Centered Width) */
 #share-screen {
   padding: var(--bento-gap);
   gap: var(--bento-gap);
@@ -1758,7 +1758,9 @@ body {
   padding: 0 18px;
   box-shadow: var(--bento-shadow-sm);
 }
-.share-body {
+.share-body,
+.share-body.kanban-active,
+.share-body.sheet-active {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--bento-radius);
@@ -1766,6 +1768,58 @@ body {
   margin: 0 auto;
   max-width: 980px;
   width: 100%;
+  padding: 0;
+  overflow: hidden;
+  min-height: 0;
+}
+.share-toolbar {
+  justify-content: space-between;
+}
+.share-title-inp,
+.share-title-static {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+.share-title-inp::placeholder {
+  color: var(--text-3);
+}
+#s-note-wrap {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--surface);
+  padding: 20px 18px 32px;
+}
+#s-editor,
+#s-rendered {
+  outline: none;
+  min-height: 360px;
+  color: var(--text);
+}
+#s-kanban-wrap {
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--bg);
+  padding: 18px;
+  margin-top: 0;
+}
+#s-sheet-wrap {
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  width: 100%;
+  background: var(--bg);
+  padding: 14px;
+  margin-top: 0;
 }
 
 /* MODALS, HISTORY DRAWER & TOAST (BENTO) */
@@ -2034,9 +2088,20 @@ body {
     gap: 8px;
     border-radius: 14px;
   }
-  .share-body {
+  .share-body,
+  .share-body.kanban-active,
+  .share-body.sheet-active {
     border-radius: 16px;
-    padding: 16px 14px;
+    padding: 0;
+  }
+  #s-note-wrap {
+    padding: 16px 14px 28px;
+  }
+  #s-kanban-wrap {
+    padding: 12px;
+  }
+  #s-sheet-wrap {
+    padding: 10px;
   }
 
   .h-sidebar {
@@ -3770,26 +3835,32 @@ async function checkShareMode() {
     
     const body = document.getElementById('share-body');
     body.innerHTML = `
-      <div class="share-header">
+      <div class="view-switcher-bar">
+        <div class="switcher-tabs">
+          <button class="switch-tab active" data-sview="note" id="s-tab-note">
+            <span class="tab-title-inner">${uiIcon('fileText', 14)} Ghi chú</span>
+          </button>
+          <button class="switch-tab" data-sview="kanban" id="s-tab-kanban">
+            <span class="tab-title-inner">${uiIcon('kanban', 14)} Bảng<span class="tab-sub"> (Kanban)</span></span>
+          </button>
+          <button class="switch-tab" data-sview="sheet" id="s-tab-sheet">
+            <span class="tab-title-inner">${uiIcon('table', 14)} Bảng tính<span class="tab-sub"> (Sheet)</span></span>
+          </button>
+        </div>
+      </div>
+      <div class="toolbar share-toolbar">
         ${note.share_perm === 'edit'
-          ? `<input id="s-title" value="${esc(note.title)}" style="width:100%;background:none;border:none;border-bottom:1px solid var(--border);color:var(--text);font-family:var(--serif);font-size:26px;font-weight:300;padding:0 0 14px;outline:none;margin-bottom:20px"/>`
-          : `<h1 id="s-title-static" style="font-family:var(--serif);font-size:28px;font-weight:300;margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:14px;">${esc(note.title)}</h1>`
+          ? `<input id="s-title" class="share-title-inp" value="${esc(note.title)}" placeholder="Tiêu đề..."/>`
+          : `<div id="s-title-static" class="share-title-static">${esc(note.title || 'Không có tiêu đề')}</div>`
         }
-        <div class="view-switcher-bar" style="padding: 0; background: transparent; height: 36px; border-bottom: 1px solid var(--border); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
-          <div class="switcher-tabs">
-            <button class="switch-tab active" data-sview="note" id="s-tab-note" style="height: 30px;">${uiIcon('fileText', 13)} <span>Ghi chú</span></button>
-            <button class="switch-tab" data-sview="kanban" id="s-tab-kanban" style="height: 30px;">${uiIcon('kanban', 13)} <span>Bảng (Kanban)</span></button>
-            <button class="switch-tab" data-sview="sheet" id="s-tab-sheet" style="height: 30px;">${uiIcon('table', 13)} <span>Bảng tính</span></button>
-          </div>
-          <div class="sheet-toggle-group" id="s-sheet-options-bar" style="display: none; background: var(--surface2); padding: 2px; border-radius: 6px; border: 1px solid var(--border); align-items: center; flex-shrink: 0;">
-            <button class="sheet-toggle-btn" id="btn-s-sheet-wrap-text" style="font-size: 11px; padding: 3px 8px; border: none; background: none; border-radius: 4px; color: var(--text-2); cursor: pointer; font-family: var(--mono); transition: all 0.2s;"><svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="10" y2="18"/></svg> <span>Xuống</span></button>
-            <button class="sheet-toggle-btn" id="btn-s-sheet-clip-text" style="font-size: 11px; padding: 3px 8px; border: none; background: none; border-radius: 4px; color: var(--text-2); cursor: pointer; font-family: var(--mono); transition: all 0.2s;"><svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="12" y2="18"/><line x1="19" y1="10" x2="19" y2="20"/></svg> <span>Cắt</span></button>
-          </div>
+        <div class="sheet-toggle-group" id="s-sheet-options-bar" style="display: none; background: var(--surface2); padding: 2px; border-radius: 6px; border: 1px solid var(--border); align-items: center; flex-shrink: 0;">
+          <button class="sheet-toggle-btn" id="btn-s-sheet-wrap-text" style="font-size: 11px; padding: 3px 8px; border: none; background: none; border-radius: 4px; color: var(--text-2); cursor: pointer; font-family: var(--mono); transition: all 0.2s;">${uiIcon('wrapText', 12)} <span>Xuống</span></button>
+          <button class="sheet-toggle-btn" id="btn-s-sheet-clip-text" style="font-size: 11px; padding: 3px 8px; border: none; background: none; border-radius: 4px; color: var(--text-2); cursor: pointer; font-family: var(--mono); transition: all 0.2s;">${uiIcon('clipText', 12)} <span>Cắt</span></button>
         </div>
       </div>
       <div id="s-note-wrap">
         ${note.share_perm === 'edit'
-          ? `<div id="s-editor" contenteditable="true" style="outline:none;font-family:var(--mono);font-size:14px;line-height:1.85;min-height:400px;color:var(--text)"></div>`
+          ? `<div id="s-editor" contenteditable="true" spellcheck="false"></div>`
           : `<div class="rendered" id="s-rendered"></div>`
         }
       </div>
