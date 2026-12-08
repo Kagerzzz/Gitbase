@@ -1,4 +1,8 @@
+import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
+
+const SESSION_COOKIE = 'gn_session';
+const SESSION_TTL_SEC = 7 * 24 * 60 * 60; // 7 days
 
 const MAX_IMG_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp']);
@@ -12,14 +16,105 @@ const MIME_TO_EXT = {
 
 function json(res, data, status = 200) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Cache-Control', 'no-store');
   res.status(status).json(data);
 }
 
-function err(res, msg) {
-  return json(res, { error: msg });
+function err(res, msg, status = 200) {
+  return json(res, { error: msg }, status);
+}
+
+function unauthorized(res) {
+  return json(res, { error: 'Chưa đăng nhập hoặc phiên đã hết hạn', unauthorized: true }, 401);
+}
+
+function getSessionSecret() {
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  const baseKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_ANON_KEY;
+  if (!baseKey) {
+    throw new Error('Thiếu khóa bảo mật phiên đăng nhập trên server');
+  }
+  return crypto.createHmac('sha256', baseKey).update('gitnote-session-v1').digest('hex');
+}
+
+function safeEqual(a, b) {
+  const hashA = crypto.createHash('sha256').update(String(a)).digest();
+  const hashB = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function signSession(username) {
+  const payload = Buffer.from(
+    JSON.stringify({ u: username, exp: Date.now() + SESSION_TTL_SEC * 1000, v: 1 })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', getSessionSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function parseCookies(req) {
+  const header = req.headers?.cookie || '';
+  const cookies = {};
+  for (const part of header.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq === -1) continue;
+    const k = part.slice(0, eq).trim();
+    const v = part.slice(eq + 1).trim();
+    if (k) cookies[k] = decodeURIComponent(v);
+  }
+  return cookies;
+}
+
+function getAdminSession(req) {
+  try {
+    const token = parseCookies(req)[SESSION_COOKIE];
+    if (!token || !token.includes('.')) return null;
+    const [payload, sig] = token.split('.');
+    if (!payload || !sig) return null;
+    const expectedSig = crypto.createHmac('sha256', getSessionSecret()).update(payload).digest('base64url');
+    if (!safeEqual(sig, expectedSig)) return null;
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!parsed || typeof parsed.u !== 'string' || typeof parsed.exp !== 'number') return null;
+    if (parsed.exp <= Date.now()) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function isSecureRequest(req) {
+  return (
+    req.headers?.['x-forwarded-proto'] === 'https' ||
+    Boolean(req.socket?.encrypted) ||
+    process.env.VERCEL === '1'
+  );
+}
+
+function setSessionCookie(req, res, username) {
+  const token = signSession(username);
+  const parts = [
+    `${SESSION_COOKIE}=${encodeURIComponent(token)}`,
+    'HttpOnly',
+    'Path=/',
+    'SameSite=Lax',
+    `Max-Age=${SESSION_TTL_SEC}`
+  ];
+  if (isSecureRequest(req)) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+function clearSessionCookie(req, res) {
+  const parts = [
+    `${SESSION_COOKIE}=`,
+    'HttpOnly',
+    'Path=/',
+    'SameSite=Lax',
+    'Max-Age=0'
+  ];
+  if (isSecureRequest(req)) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
 }
 
 function nowISO() {
@@ -46,6 +141,9 @@ async function readBody(req) {
   return raw ? JSON.parse(raw) : {};
 }
 
+let _supabaseClient = null;
+let _supabaseCacheKey = '';
+
 function getSupabase() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_ANON_KEY;
@@ -54,9 +152,24 @@ function getSupabase() {
     throw new Error('Thiếu SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY trong Vercel Environment Variables');
   }
 
-  return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false }
-  });
+  const cacheKey = `${url}|${key}`;
+  if (!_supabaseClient || _supabaseCacheKey !== cacheKey) {
+    _supabaseClient = createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+    _supabaseCacheKey = cacheKey;
+  }
+  return _supabaseClient;
+}
+
+async function fetchAllNotes(db) {
+  const { data: notes, error } = await db
+    .from('notes')
+    .select('id,title,content,created_at,updated_at,share_token,share_perm,sort_order,default_view,kanban_data,sheet_data')
+    .order('sort_order', { ascending: true })
+    .order('updated_at', { ascending: false });
+  if (error) throw error;
+  return (notes || []).map(n => ({ ...n, sort_order: Number(n.sort_order || 0) }));
 }
 
 function stripHtml(html) {
@@ -454,48 +567,78 @@ export default async function handler(req, res) {
   const action = data.action;
 
   try {
+    if (action === 'logout') {
+      clearSessionCookie(req, res);
+      return json(res, { success: true });
+    }
+
+    const adminSession = getAdminSession(req);
+    const isAdmin = Boolean(adminSession);
+
+    if (action === 'checkAuth') {
+      if (isAdmin && data.includeNotes) {
+        const db = getSupabase();
+        const notes = await fetchAllNotes(db);
+        return json(res, { authenticated: true, notes });
+      }
+      return json(res, { authenticated: isAdmin });
+    }
+
     const db = getSupabase();
 
     if (action === 'login') {
-      const { data: rows, error } = await db
+      const cfgPromise = db
         .from('config')
         .select('key,value')
         .in('key', ['username', 'password']);
+      const notesPromise = data.includeNotes ? fetchAllNotes(db).catch(() => null) : Promise.resolve(null);
 
+      const [{ data: rows, error }, prefetchedNotes] = await Promise.all([cfgPromise, notesPromise]);
       if (error) throw error;
       const cfg = Object.fromEntries((rows || []).map(r => [r.key, r.value]));
       if (!cfg.username || !cfg.password) return err(res, 'Chưa cấu hình tài khoản trong DB');
 
-      const success = (data.username || '') === cfg.username && (data.passwordHash || '') === cfg.password;
+      const success =
+        safeEqual(data.username || '', cfg.username) &&
+        safeEqual(data.passwordHash || '', cfg.password);
+      if (success) {
+        setSessionCookie(req, res, cfg.username);
+        if (data.includeNotes) {
+          const notes = prefetchedNotes ?? (await fetchAllNotes(db));
+          return json(res, { success: true, notes });
+        }
+      }
       return json(res, { success });
     }
 
     if (action === 'getNotes') {
-      const { data: notes, error } = await db
-        .from('notes')
-        .select('id,title,content,created_at,updated_at,share_token,share_perm,sort_order,default_view,kanban_data,sheet_data')
-        .order('sort_order', { ascending: true })
-        .order('updated_at', { ascending: false });
-
-      if (error) throw error;
-      return json(res, (notes || []).map(n => ({ ...n, sort_order: Number(n.sort_order || 0) })));
+      if (!isAdmin) return unauthorized(res);
+      const notes = await fetchAllNotes(db);
+      return json(res, notes);
     }
 
     if (action === 'createNote') {
-      const id = randId();
+      if (!isAdmin) return unauthorized(res);
+      const rawId = typeof data.id === 'string' ? data.id.trim() : '';
+      const id = rawId && /^[a-zA-Z0-9_-]{1,64}$/.test(rawId) ? rawId : randId();
       const now = nowISO();
       const title = data.title || 'Ghi chú mới';
       const content = data.content || '';
 
-      const { data: first, error: qErr } = await db
-        .from('notes')
-        .select('sort_order')
-        .order('sort_order', { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      if (qErr) throw qErr;
+      let sort_order;
+      if (typeof data.sort_order === 'number' && Number.isFinite(data.sort_order)) {
+        sort_order = data.sort_order;
+      } else {
+        const { data: first, error: qErr } = await db
+          .from('notes')
+          .select('sort_order')
+          .order('sort_order', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        if (qErr) throw qErr;
+        sort_order = first ? Number(first.sort_order || 0) - 1 : 0;
+      }
 
-      const sort_order = first ? Number(first.sort_order || 0) - 1 : 0;
       const { error } = await db.from('notes').insert({
         id,
         title,
@@ -509,83 +652,148 @@ export default async function handler(req, res) {
         kanban_data: null
       });
       if (error) throw error;
-      return json(res, { id, created_at: now });
+      return json(res, { id, created_at: now, sort_order });
     }
 
     if (action === 'updateNote') {
       const id = data.id || '';
       const now = nowISO();
-      const actor = data.actor || 'admin';
-
-      const { data: oldNote, error: getErr } = await db
-        .from('notes')
-        .select('title,content,kanban_data,sheet_data')
-        .eq('id', id)
-        .maybeSingle();
+      const actor = isAdmin ? (data.actor || 'admin') : 'Link chia sẻ';
 
       const updateData = { updated_at: now };
       if (data.title !== undefined) updateData.title = data.title;
       if (data.content !== undefined) updateData.content = data.content;
-      if (data.default_view !== undefined) updateData.default_view = data.default_view;
+      if (isAdmin && data.default_view !== undefined) updateData.default_view = data.default_view;
       if (data.kanban_data !== undefined) updateData.kanban_data = data.kanban_data;
       if (data.sheet_data !== undefined) updateData.sheet_data = data.sheet_data;
 
-      const { data: rows, error } = await db
+      const hasDiffableFields =
+        data.title !== undefined ||
+        data.content !== undefined ||
+        data.kanban_data !== undefined ||
+        data.sheet_data !== undefined;
+
+      // Fast path: admin updating only default_view (no diff logs needed) -> 1 single RTT
+      if (isAdmin && !hasDiffableFields) {
+        const { data: rows, error } = await db
+          .from('notes')
+          .update(updateData)
+          .eq('id', id)
+          .select('id');
+        if (error) throw error;
+        return json(res, { success: (rows || []).length > 0, updated_at: now });
+      }
+
+      // Select only the columns being updated (avoids downloading huge kanban_data/sheet_data unnecessarily)
+      const selectCols = new Set(['title']);
+      if (data.content !== undefined) selectCols.add('content');
+      if (data.kanban_data !== undefined) selectCols.add('kanban_data');
+      if (data.sheet_data !== undefined) selectCols.add('sheet_data');
+      if (!isAdmin) {
+        selectCols.add('share_token');
+        selectCols.add('share_perm');
+      }
+
+      const timeThreshold = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+      const oldNotePromise = db
+        .from('notes')
+        .select([...selectCols].join(','))
+        .eq('id', id)
+        .maybeSingle();
+
+      // Fetch recent logs in parallel with oldNote -> saves a full round-trip
+      const recentLogsPromise = hasDiffableFields
+        ? db
+            .from('note_logs')
+            .select('id, action, description')
+            .eq('note_id', id)
+            .eq('actor', actor)
+            .gte('created_at', timeThreshold)
+            .order('created_at', { ascending: false })
+            .limit(20)
+        : Promise.resolve({ data: [], error: null });
+
+      const [{ data: oldNote, error: getErr }, { data: recentLogs, error: recentErr }] = await Promise.all([
+        oldNotePromise,
+        recentLogsPromise
+      ]);
+
+      if (!isAdmin) {
+        const shareToken = String(data.shareToken || '').trim();
+        if (
+          !shareToken ||
+          getErr ||
+          !oldNote ||
+          !oldNote.share_token ||
+          oldNote.share_perm !== 'edit' ||
+          !safeEqual(oldNote.share_token, shareToken)
+        ) {
+          return unauthorized(res);
+        }
+      }
+
+      // Prepare batch diff logs in memory (0ms) so note update + all log writes run in parallel (1 RTT)
+      const updateNotePromise = db
         .from('notes')
         .update(updateData)
         .eq('id', id)
         .select('id');
-      if (error) throw error;
 
-      if (!getErr && oldNote && (rows || []).length > 0) {
+      const logWritePromises = [];
+      if (!getErr && oldNote && hasDiffableFields) {
         const diffLogs = generateDiffLogs(oldNote, data);
         if (diffLogs.length > 0) {
-          try {
-            const timeThreshold = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-            for (const log of diffLogs) {
-              if (['update_content', 'kanban_card_edit_desc', 'update_title', 'sheet_cell_edit', 'sheet_resize'].includes(log.action)) {
-                const { data: existing, error: qErr } = await db
-                  .from('note_logs')
-                  .select('id, description')
-                  .eq('note_id', id)
-                  .eq('actor', actor)
-                  .eq('action', log.action)
-                  .gte('created_at', timeThreshold)
-                  .order('created_at', { ascending: false })
-                  .limit(1)
-                  .maybeSingle();
-
-                if (!qErr && existing) {
-                  const mergedDesc = mergeLogDescriptions(existing.description, log.description);
-                  await db
+          const mergeableActions = new Set(['update_content', 'kanban_card_edit_desc', 'update_title', 'sheet_cell_edit', 'sheet_resize']);
+          const latestByAction = new Map();
+          if (!recentErr && Array.isArray(recentLogs)) {
+            for (const row of recentLogs) {
+              if (!latestByAction.has(row.action)) latestByAction.set(row.action, row);
+            }
+          }
+          const toInsert = [];
+          for (const log of diffLogs) {
+            const existing = mergeableActions.has(log.action) ? latestByAction.get(log.action) : null;
+            if (existing) {
+              const mergedDesc = mergeLogDescriptions(existing.description, log.description);
+              existing.description = mergedDesc;
+              logWritePromises.push(
+                Promise.resolve(
+                  db
                     .from('note_logs')
-                    .update({
-                      description: mergedDesc,
-                      created_at: now
-                    })
-                    .eq('id', existing.id);
-                  continue;
-                }
-              }
-
-              await db.from('note_logs').insert({
+                    .update({ description: mergedDesc, created_at: now })
+                    .eq('id', existing.id)
+                ).catch(e => console.error('Lỗi cập nhật lịch sử:', e))
+              );
+            } else {
+              toInsert.push({
                 note_id: id,
-                actor: actor,
+                actor,
                 action: log.action,
                 description: log.description,
                 created_at: now
               });
             }
-          } catch (logErr) {
-            console.error("Lỗi ghi lịch sử hoạt động:", logErr);
+          }
+          if (toInsert.length > 0) {
+            logWritePromises.push(
+              Promise.resolve(
+                db
+                  .from('note_logs')
+                  .insert(toInsert)
+              ).catch(e => console.error('Lỗi ghi lịch sử hoạt động:', e))
+            );
           }
         }
       }
 
-      return json(res, { success: (rows || []).length > 0 });
+      const [noteRes] = await Promise.all([updateNotePromise, ...logWritePromises]);
+      if (noteRes.error) throw noteRes.error;
+
+      return json(res, { success: (noteRes.data || []).length > 0, updated_at: now });
     }
 
     if (action === 'deleteNote') {
+      if (!isAdmin) return unauthorized(res);
       const id = data.id || '';
       const { data: rows, error } = await db
         .from('notes')
@@ -597,6 +805,7 @@ export default async function handler(req, res) {
     }
 
     if (action === 'createShare') {
+      if (!isAdmin) return unauthorized(res);
       const id = data.id || '';
       const perm = data.perm || 'view';
       let slug = String(data.slug || '').trim();
@@ -635,6 +844,18 @@ export default async function handler(req, res) {
     }
 
     if (action === 'uploadImage') {
+      if (!isAdmin) {
+        const shareToken = String(data.shareToken || '').trim();
+        if (!shareToken) return unauthorized(res);
+        const { data: sharedNote, error: sErr } = await db
+          .from('notes')
+          .select('id')
+          .eq('share_token', shareToken)
+          .eq('share_perm', 'edit')
+          .limit(1)
+          .maybeSingle();
+        if (sErr || !sharedNote) return unauthorized(res);
+      }
       const base64 = data.base64 || '';
       const mimeType = data.mimeType || 'image/png';
       const originalName = String(data.filename || `img_${Date.now()}.png`).replace(/[^a-zA-Z0-9_.-]/g, '_');
@@ -657,18 +878,23 @@ export default async function handler(req, res) {
     }
 
     if (action === 'reorderNotes') {
+      if (!isAdmin) return unauthorized(res);
       const order = Array.isArray(data.order) ? data.order : [];
-      for (const item of order) {
-        const { error } = await db
-          .from('notes')
-          .update({ sort_order: Number(item.sort_order || 0) })
-          .eq('id', item.id);
-        if (error) throw error;
-      }
+      const results = await Promise.all(
+        order.map(item =>
+          db
+            .from('notes')
+            .update({ sort_order: Number(item.sort_order || 0) })
+            .eq('id', item.id)
+        )
+      );
+      const failed = results.find(r => r.error);
+      if (failed) throw failed.error;
       return json(res, { success: true });
     }
 
     if (action === 'changeCredentials') {
+      if (!isAdmin) return unauthorized(res);
       const curUsername = data.curUsername || '';
       const curPassword = data.curPassword || '';
       const newUsername = data.newUsername || null;
@@ -683,7 +909,7 @@ export default async function handler(req, res) {
       const cfg = Object.fromEntries((rows || []).map(r => [r.key, r.value]));
       if (!cfg.username || !cfg.password) return err(res, 'Chưa cấu hình tài khoản trong DB');
 
-      if (curUsername !== cfg.username || curPassword !== cfg.password) {
+      if (!safeEqual(curUsername, cfg.username) || !safeEqual(curPassword, cfg.password)) {
         return json(res, { success: false, error: 'Sai tài khoản hoặc mật khẩu hiện tại.' });
       }
 
@@ -696,10 +922,12 @@ export default async function handler(req, res) {
         if (pErr) throw pErr;
       }
 
+      setSessionCookie(req, res, newUsername || cfg.username);
       return json(res, { success: true });
     }
 
     if (action === 'getNoteLogs') {
+      if (!isAdmin) return unauthorized(res);
       const note_id = data.note_id || '';
       const { data: logs, error } = await db
         .from('note_logs')

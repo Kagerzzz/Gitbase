@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "start": "node server-local.js"
+  },
   "dependencies": {
     "@supabase/supabase-js": "^2.39.0"
   }

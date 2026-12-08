@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 <title>Notepad</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -1599,11 +1600,30 @@ body { background: var(--bg); color: var(--text); font-family: var(--mono); font
 <script>
 // CONFIG
 const API = '/api/api';
+let activeShareToken = '';
 
 // API CALL
 async function api(payload) {
-  const res = await fetch(API, { method: 'POST', body: JSON.stringify(payload) });
+  const body =
+    activeShareToken && payload && payload.shareToken === undefined
+      ? { ...payload, shareToken: activeShareToken }
+      : payload;
+  const res = await fetch(API, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
   const data = await res.json();
+  if (res.status === 401 && !activeShareToken && payload?.action !== 'login' && payload?.action !== 'checkAuth') {
+    clearAuthCache();
+    const appEl = document.getElementById('app');
+    const loginEl = document.getElementById('login-screen');
+    if (appEl) appEl.style.display = 'none';
+    if (loginEl) loginEl.style.display = 'flex';
+    const errEl = document.getElementById('login-err');
+    if (errEl) errEl.textContent = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.';
+  }
   if (data && data.error) throw new Error(data.error);
   return data;
 }
@@ -1627,14 +1647,55 @@ function esc(s) {
 }
 
 // STATE
-let notes = [], current = null, saveTimer = null, sharePerm = 'view', shareGen = false;
+const NOTES_CACHE_KEY = 'gn_notes_cache';
+const LAST_NOTE_KEY = 'gn_last_note_id';
+let notes = [], current = null, sharePerm = 'view', shareGen = false;
+let dirtyState = { note: false, kanban: false, sheet: false };
+const pendingCreatePromises = new Map();
 let dragSrcId = null;
 let isDraggingFromColumnHandle = false;
-
-// Chống lỗi autosave ghi nhầm tab:
-// - Mỗi lần lưu phải chụp snapshot gồm id + title + content tại thời điểm phát sinh thay đổi.
-// - Tuyệt đối không dùng `current` sau khi await, vì user có thể đã chuyển sang note khác.
 let isOpeningNote = false;
+
+function saveNotesCache(list) {
+  try { localStorage.setItem(NOTES_CACHE_KEY, JSON.stringify(list || [])); } catch {}
+}
+function loadNotesCache() {
+  try {
+    const raw = localStorage.getItem(NOTES_CACHE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) ? parsed : null;
+  } catch { return null; }
+}
+function clearAuthCache() {
+  try {
+    localStorage.removeItem('gn_auth');
+    localStorage.removeItem(NOTES_CACHE_KEY);
+    localStorage.removeItem(LAST_NOTE_KEY);
+  } catch {}
+}
+function hasUnsavedChanges() {
+  return dirtyState.note || dirtyState.kanban || dirtyState.sheet;
+}
+function sortNotesList(arr) {
+  return (Array.isArray(arr) ? arr : []).sort((a, b) => {
+    if (a.sort_order !== undefined && b.sort_order !== undefined) return Number(a.sort_order) - Number(b.sort_order);
+    return new Date(b.updated_at) - new Date(a.updated_at);
+  });
+}
+
+function markUnsaved(section) {
+  if (!current || isOpeningNote) return;
+  if (section && section in dirtyState) dirtyState[section] = true;
+  const el = document.getElementById('save-ind');
+  if (el) {
+    el.className = 'save-indicator saving';
+    el.textContent = '● Chưa lưu';
+  }
+}
+
+function resetDirtyState() {
+  dirtyState = { note: false, kanban: false, sheet: false };
+}
 
 window.addEventListener('mouseup', () => {
   isDraggingFromColumnHandle = false;
@@ -1772,31 +1833,8 @@ document.querySelectorAll('.tab-default-pin').forEach(pin => {
 });
 
 // ===== SHEET / TABLE VIEW LOGIC =====
-let sheetSaveTimer = null;
 function triggerSaveSheet() {
-  if (!current || isOpeningNote) return;
-  const el = document.getElementById('save-ind');
-  if (el) {
-    el.className = 'save-indicator saving';
-    el.textContent = 'Đang lưu tự động...';
-  }
-  
-  clearTimeout(sheetSaveTimer);
-  sheetSaveTimer = setTimeout(async () => {
-    if (!current) return;
-    try {
-      await api({
-        action: 'updateNote',
-        id: current.id,
-        sheet_data: current.sheet_data
-      });
-      const idx = notes.findIndex(x => x.id === current.id);
-      if (idx !== -1) notes[idx].sheet_data = current.sheet_data;
-      setLastSaved();
-    } catch(e) {
-      setSaveError();
-    }
-  }, 1000);
+  markUnsaved('sheet');
 }
 
 function initSheetData(n) {
@@ -2853,30 +2891,9 @@ document.getElementById('card-img-file-inp').onchange = async function() {
   this.value = '';
 };
 
-// Kanban Autosave
-let kanbanSaveTimer = null;
+// Kanban manual save marker (auto-save disabled)
 function triggerSaveKanban() {
-  if (!current || isOpeningNote) return;
-  const el = document.getElementById('save-ind');
-  el.className = 'save-indicator saving';
-  el.textContent = 'Đang lưu tự động...';
-  
-  clearTimeout(kanbanSaveTimer);
-  kanbanSaveTimer = setTimeout(async () => {
-    if (!current) return;
-    try {
-      await api({
-        action: 'updateNote',
-        id: current.id,
-        kanban_data: current.kanban_data
-      });
-      const idx = notes.findIndex(x => x.id === current.id);
-      if (idx !== -1) notes[idx].kanban_data = current.kanban_data;
-      setLastSaved();
-    } catch(e) {
-      setSaveError();
-    }
-  }, 1000);
+  markUnsaved('kanban');
 }
 
 // ===== SHARE MODE =====
@@ -2884,6 +2901,7 @@ async function checkShareMode() {
   const _pathMatch = location.pathname.match(/\/tab\/([^\/]+)/);
   const token = _pathMatch ? _pathMatch[1] : new URLSearchParams(location.search).get('n');
   if (!token) return false;
+  activeShareToken = token;
   document.getElementById('login-screen').style.display = 'none';
   const screen = document.getElementById('share-screen');
   screen.style.display = 'flex';
@@ -3947,7 +3965,7 @@ async function checkShareMode() {
       }
       sSave.onclick = doShareSave;
       document.addEventListener('keydown', function shareSaveHotkey(e) {
-        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
           e.preventDefault();
           doShareSave();
         }
@@ -3972,16 +3990,17 @@ async function doLogin() {
   btn.textContent = 'Đang xác thực...'; btn.disabled = true; errEl.textContent = '';
   
   try {
-    // Gửi trực tiếp pass lên server, KHÔNG dùng biến hash nữa
-    const res = await api({ action: 'login', username: user, passwordHash: pass });
+    // Gửi trực tiếp pass lên server kèm includeNotes để tải danh sách ghi chú trong đúng 1 request
+    const res = await api({ action: 'login', username: user, passwordHash: pass, includeNotes: true });
     
     if (!res.success) {
       errEl.textContent = 'Sai tài khoản hoặc mật khẩu.';
       btn.textContent = 'Đăng nhập'; btn.disabled = false; return;
     }
     
-    sessionStorage.setItem('gn_auth', '1');
-    showApp();
+    localStorage.setItem('gn_auth', '1');
+    btn.textContent = 'Đăng nhập'; btn.disabled = false;
+    await showApp(Array.isArray(res.notes) ? res.notes : null);
   } catch(e) {
     errEl.textContent = 'Lỗi kết nối: ' + e.message;
     btn.textContent = 'Đăng nhập'; btn.disabled = false;
@@ -3992,28 +4011,50 @@ document.getElementById('btn-login').addEventListener('click', doLogin);
 document.getElementById('inp-pass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
 document.getElementById('inp-user').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('inp-pass').focus(); });
 
+function applyLoadedNotes(data, autoOpenLast = false) {
+  notes = sortNotesList(data);
+  saveNotesCache(notes);
+  renderList(document.getElementById('search-inp').value);
+  if (autoOpenLast && !current && notes.length > 0) {
+    const lastId = localStorage.getItem(LAST_NOTE_KEY);
+    const target = lastId ? notes.find(n => String(n.id) === String(lastId)) : null;
+    if (target) openNote(target);
+  } else if (current && !hasUnsavedChanges()) {
+    const fresh = notes.find(n => String(n.id) === String(current.id));
+    if (fresh && fresh.updated_at !== current.updated_at) {
+      openNote(fresh);
+    }
+  }
+}
+
 // SHOW APP
-async function showApp() {
+async function showApp(prefetchedNotes = null) {
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').style.display = 'flex';
+  if (Array.isArray(prefetchedNotes)) {
+    applyLoadedNotes(prefetchedNotes, true);
+    return;
+  }
   await loadNotes();
 }
 
 // LOAD NOTES
 async function loadNotes() {
-  const list = document.getElementById('note-list');
-  list.innerHTML = '<div style="padding:32px;text-align:center"><div class="spin" style="margin:auto"></div></div>';
+  const cached = loadNotesCache();
+  if (cached && cached.length > 0) {
+    applyLoadedNotes(cached, true);
+  } else {
+    const list = document.getElementById('note-list');
+    list.innerHTML = '<div style="padding:32px;text-align:center"><div class="spin" style="margin:auto"></div></div>';
+  }
   try {
     const data = await api({ action: 'getNotes' });
-    notes = Array.isArray(data) ? data : [];
-    // Sort theo sort_order nếu có, fallback theo updated_at
-    notes.sort((a,b) => {
-      if (a.sort_order !== undefined && b.sort_order !== undefined) return a.sort_order - b.sort_order;
-      return new Date(b.updated_at) - new Date(a.updated_at);
-    });
-    renderList();
+    applyLoadedNotes(data, !current);
   } catch(e) {
-    list.innerHTML = `<div class="list-empty" style="color:var(--red)">Lỗi tải:<br>${esc(e.message)}</div>`;
+    if (!cached || cached.length === 0) {
+      const list = document.getElementById('note-list');
+      list.innerHTML = `<div class="list-empty" style="color:var(--red)">Lỗi tải:<br>${esc(e.message)}</div>`;
+    }
   }
 }
 
@@ -4084,51 +4125,100 @@ function renderList(filter='') {
 
 // LƯU THỨ TỰ LÊN SERVER
 async function saveOrder() {
+  saveNotesCache(notes);
   try {
     const order = notes.map((n, i) => ({ id: n.id, sort_order: i }));
     await api({ action: 'reorderNotes', order });
   } catch(e) { toast('Lỗi lưu thứ tự: ' + e.message); }
 }
 
-// CREATE
-document.getElementById('btn-new').addEventListener('click', async () => {
-  const btn = document.getElementById('btn-new');
-  btn.disabled = true;
-  try {
-    const res = await api({ action: 'createNote', title: 'Ghi chú mới', content: '' });
-    const n = { id: res.id, title: 'Ghi chú mới', content: '', created_at: res.created_at, updated_at: res.created_at };
-    notes.unshift(n);
-    renderList(document.getElementById('search-inp').value);
-    openNote(n);
-    setTimeout(() => { const t = document.getElementById('note-title-inp'); t.focus(); t.select(); }, 50);
-  } catch(e) { toast('Lỗi tạo ghi chú: ' + e.message); }
-  btn.disabled = false;
+// CREATE (Optimistic UI: hiển thị ngay lập tức 0ms, lưu DB song song)
+document.getElementById('btn-new').addEventListener('click', () => {
+  const now = new Date().toISOString();
+  const newId = String(Date.now());
+  const minOrder = notes.reduce((min, item) => Math.min(min, Number(item.sort_order || 0)), 0);
+  const sortOrder = notes.length ? minOrder - 1 : 0;
+  const n = {
+    id: newId,
+    title: 'Ghi chú mới',
+    content: '',
+    created_at: now,
+    updated_at: now,
+    share_token: '',
+    share_perm: '',
+    sort_order: sortOrder,
+    default_view: 'note',
+    kanban_data: null,
+    sheet_data: null
+  };
+
+  notes.unshift(n);
+  saveNotesCache(notes);
+  renderList(document.getElementById('search-inp').value);
+  openNote(n);
+  setTimeout(() => { const t = document.getElementById('note-title-inp'); t.focus(); t.select(); }, 20);
+
+  const req = api({ action: 'createNote', id: newId, sort_order: sortOrder, title: 'Ghi chú mới', content: '' })
+    .catch(e => {
+      notes = notes.filter(x => String(x.id) !== newId);
+      saveNotesCache(notes);
+      if (current && String(current.id) === newId) {
+        current = null;
+        const panel = document.getElementById('editor-panel');
+        panel.style.display = 'none';
+        panel.classList.remove('active');
+        document.getElementById('empty-state').style.display = 'flex';
+      }
+      renderList(document.getElementById('search-inp').value);
+      toast('Lỗi tạo ghi chú: ' + e.message);
+    })
+    .finally(() => {
+      pendingCreatePromises.delete(newId);
+    });
+  pendingCreatePromises.set(newId, req);
 });
 
 
 
-// DELETE
+// DELETE (Optimistic UI)
 async function deleteNote(n) {
   if (!confirm(`Xóa "${n.title}"?`)) return;
+  const prevNotes = [...notes];
+  const wasCurrent = current && String(current.id) === String(n.id);
+
+  notes = notes.filter(x => String(x.id) !== String(n.id));
+  saveNotesCache(notes);
+  if (wasCurrent) {
+    current = null;
+    localStorage.removeItem(LAST_NOTE_KEY);
+    const panel = document.getElementById('editor-panel');
+    panel.style.display = 'none';
+    panel.classList.remove('active');
+    document.getElementById('empty-state').style.display = 'flex';
+    document.getElementById('history-sidebar').classList.remove('open');
+  }
+  renderList(document.getElementById('search-inp').value);
+
   try {
+    const pendingCreate = pendingCreatePromises.get(String(n.id));
+    if (pendingCreate) await pendingCreate;
     await api({ action: 'deleteNote', id: n.id });
-    notes = notes.filter(x => x.id !== n.id);
-    if (current && current.id === n.id) {
-      current = null;
-      const panel = document.getElementById('editor-panel');
-      panel.style.display = 'none';
-      panel.classList.remove('active');
-      document.getElementById('empty-state').style.display = 'flex';
-      document.getElementById('history-sidebar').classList.remove('open');
-    }
-    renderList(document.getElementById('search-inp').value);
     toast('Đã xóa ghi chú');
-  } catch(e) { toast('Lỗi xóa: ' + e.message); }
+  } catch(e) {
+    notes = prevNotes;
+    saveNotesCache(notes);
+    renderList(document.getElementById('search-inp').value);
+    if (wasCurrent) openNote(n);
+    toast('Lỗi xóa: ' + e.message);
+  }
 }
 
 // SAVE
 function setSaveInd(cls, txt) {
-  // Không dùng nữa — giữ lại để tránh lỗi nếu còn gọi ở chỗ khác
+  const el = document.getElementById('save-ind');
+  if (!el) return;
+  el.className = 'save-indicator' + (cls ? ' ' + cls : '');
+  el.textContent = txt || '';
 }
 function setLastSaved() {
   const el = document.getElementById('save-ind');
@@ -4174,18 +4264,7 @@ async function persistNoteSnapshot(snapshot) {
 }
 
 function triggerSave() {
-  if (!current || isOpeningNote) return;
-  const snapshot = getEditorSnapshot();
-  if (!snapshot) return;
-
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    try {
-      await persistNoteSnapshot(snapshot);
-    } catch(e) {
-      if (current && String(current.id) === snapshot.id) setSaveError();
-    }
-  }, 1000);
+  markUnsaved('note');
 }
 
 document.getElementById('note-title-inp').addEventListener('input', triggerSave);
@@ -4489,66 +4568,85 @@ document.getElementById('btn-hamburger').addEventListener('click', openSidebar);
 document.getElementById('sidebar-overlay').addEventListener('click', closeSidebar);
 
 // ===== NÚT LƯU THỦ CÔNG =====
+let _saveBtnResetTimer = null;
+let _isSavingManual = false;
 async function manualSave() {
-  if (!current) return;
+  if (!current || _isSavingManual) return;
   const btn = document.getElementById('btn-save-manual');
-  
-  clearTimeout(saveTimer);
-  clearTimeout(kanbanSaveTimer);
-  
-  btn.textContent = '⏳ Đang lưu...'; btn.className = 'btn-save-manual saving'; btn.disabled = true;
-  
+  const savingId = String(current.id);
+  _isSavingManual = true;
+  clearTimeout(_saveBtnResetTimer);
+
+  btn.textContent = '⏳ Đang lưu...'; btn.className = 'btn-save-manual saving';
+
   try {
+    // Nếu note vừa tạo theo kiểu optimistic và INSERT chưa xong, chờ nó hoàn tất trước
+    const pendingCreate = pendingCreatePromises.get(savingId);
+    if (pendingCreate) await pendingCreate;
+
     const title = document.getElementById('note-title-inp').value || 'Không có tiêu đề';
     const payload = {
       action: 'updateNote',
-      id: current.id,
+      id: savingId,
       title: title
     };
-    
-    if (currentView === 'kanban') {
-      payload.kanban_data = current.kanban_data;
-    } else {
+
+    const anyDirty = dirtyState.note || dirtyState.kanban || dirtyState.sheet;
+    if (dirtyState.note || (!anyDirty && currentView === 'note')) {
       payload.content = document.getElementById('editor').innerHTML;
     }
-    
-    await api(payload);
-    
-    // Update local state
+    if (dirtyState.kanban || (!anyDirty && currentView === 'kanban')) {
+      payload.kanban_data = current.kanban_data;
+    }
+    if (dirtyState.sheet || (!anyDirty && currentView === 'sheet')) {
+      payload.sheet_data = current.sheet_data;
+    }
+
+    // Cập nhật giao diện & cache ngay lập tức
     const updated_at = new Date().toISOString();
-    const idx = notes.findIndex(n => String(n.id) === current.id);
+    const idx = notes.findIndex(n => String(n.id) === savingId);
     if (idx !== -1) {
       const updatedNote = { ...notes[idx], title, updated_at };
-      if (currentView === 'kanban') {
-        updatedNote.kanban_data = current.kanban_data;
-      } else {
-        updatedNote.content = payload.content;
-      }
+      if (payload.content !== undefined) updatedNote.content = payload.content;
+      if (payload.kanban_data !== undefined) updatedNote.kanban_data = payload.kanban_data;
+      if (payload.sheet_data !== undefined) updatedNote.sheet_data = payload.sheet_data;
       notes[idx] = updatedNote;
-      current = updatedNote;
+      if (current && String(current.id) === savingId) current = updatedNote;
     }
-    
+    saveNotesCache(notes);
     renderList(document.getElementById('search-inp').value);
-    
+
+    const res = await api(payload);
+    if (res && res.updated_at && idx !== -1 && notes[idx] && String(notes[idx].id) === savingId) {
+      notes[idx].updated_at = res.updated_at;
+      if (current && String(current.id) === savingId) current.updated_at = res.updated_at;
+      saveNotesCache(notes);
+    }
+
+    resetDirtyState();
     btn.textContent = '✓ Đã lưu'; btn.className = 'btn-save-manual saved';
     setLastSaved();
-    setTimeout(() => { btn.textContent = '💾 Lưu'; btn.className = 'btn-save-manual'; btn.disabled = false; }, 2000);
+    _saveBtnResetTimer = setTimeout(() => { btn.textContent = '💾 Lưu'; btn.className = 'btn-save-manual'; }, 1500);
   } catch(e) {
     btn.textContent = '✕ Lỗi'; btn.className = 'btn-save-manual error';
     setSaveError();
-    setTimeout(() => { btn.textContent = '💾 Lưu'; btn.className = 'btn-save-manual'; btn.disabled = false; }, 2500);
+    _saveBtnResetTimer = setTimeout(() => { btn.textContent = '💾 Lưu'; btn.className = 'btn-save-manual'; }, 2000);
     toast('Lỗi lưu: ' + e.message);
+  } finally {
+    _isSavingManual = false;
   }
 }
 document.getElementById('btn-save-manual').addEventListener('click', manualSave);
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); manualSave(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); manualSave(); }
 });
 
 // Đóng sidebar khi mở note trên mobile
 function openNote(n) {
   isOpeningNote = true;
+  resetDirtyState();
   current = n;
+  try { localStorage.setItem(LAST_NOTE_KEY, String(n.id)); } catch {}
   document.getElementById('empty-state').style.display = 'none';
   const panel = document.getElementById('editor-panel');
   panel.style.display = 'flex';
@@ -4719,8 +4817,9 @@ document.getElementById('btn-copy').addEventListener('click', () => {
 document.getElementById('search-inp').addEventListener('input', e => renderList(e.target.value));
 
 // LOGOUT
-document.getElementById('btn-logout').addEventListener('click', () => {
-  sessionStorage.removeItem('gn_auth');
+document.getElementById('btn-logout').addEventListener('click', async () => {
+  try { await api({ action: 'logout' }); } catch {}
+  clearAuthCache();
   location.reload();
 });
 
@@ -4740,11 +4839,14 @@ document.getElementById('btn-reload-note').addEventListener('click', async () =>
     if (idx !== -1) notes[idx] = fresh;
     if (current && String(current.id) === noteId) {
       isOpeningNote = true;
+      resetDirtyState();
       current = fresh;
       document.getElementById('note-title-inp').value = fresh.title || '';
       document.getElementById('editor').innerHTML = fresh.content || '';
       if (currentView === 'kanban') {
         renderKanbanBoard();
+      } else if (currentView === 'sheet') {
+        renderSheetTable();
       }
       setTimeout(() => { isOpeningNote = false; }, 0);
     }
@@ -4969,11 +5071,40 @@ document.addEventListener('mousemove', (e) => {
 document.addEventListener('mouseup', () => {
   isPanning = false;
 });
-// INIT
+// INIT (Stale-while-revalidate: hiển thị tức thì từ localStorage, đồng bộ nền với server)
 (async () => {
   const isShare = await checkShareMode();
   if (isShare) return;
-  if (sessionStorage.getItem('gn_auth') === '1') showApp();
+
+  const hasLocalAuth = localStorage.getItem('gn_auth') === '1';
+  const cachedNotes = hasLocalAuth ? loadNotesCache() : null;
+
+  if (hasLocalAuth && cachedNotes) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    applyLoadedNotes(cachedNotes, true);
+  }
+
+  try {
+    const auth = await api({ action: 'checkAuth', includeNotes: true });
+    if (auth && auth.authenticated) {
+      localStorage.setItem('gn_auth', '1');
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      if (Array.isArray(auth.notes)) {
+        applyLoadedNotes(auth.notes, !current);
+      } else if (!cachedNotes) {
+        await loadNotes();
+      }
+      return;
+    }
+  } catch {}
+
+  if (hasLocalAuth) {
+    clearAuthCache();
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+  }
 })();
 </script>
 </body>
